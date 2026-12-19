@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Base Wallpaper & Canvas */
+  --bg-obsidian: #07111f;
+  --bg-deep-navy: #0d2137;
+
+  /* Acrylic / Glass Surfaces (Desktop Windows & Taskbar) */
+  --surface-window: rgba(15, 23, 42, 0.72);
+  --surface-window-active: rgba(15, 23, 42, 0.84);
+  --surface-taskbar: rgba(10, 15, 28, 0.78);
+  --surface-sidebar: rgba(8, 13, 25, 0.65);
+
+  /* Mobile Material Dark Surfaces (Android) */
+  --surface-android-bg: #0b1120;
+  --surface-android-card: #131c31;
+  --surface-android-nav: rgba(7, 11, 20, 0.92);
+
+  /* Borders & Specular Highlights */
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-active: rgba(56, 189, 248, 0.35);
+  --highlight-top: rgba(255, 255, 255, 0.08);
+
+  /* Brand & Accent Grading */
+  --accent-cyan: #22d3ee;
+  --accent-sky: #38bdf8;
+  --accent-indigo: #6366f1;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+
+  /* Typography Colors */
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-obsidian: var(--bg-obsidian);
+  --color-deep-navy: var(--bg-deep-navy);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-accent-sky: var(--accent-sky);
+  --color-accent-indigo: var(--accent-indigo);
+  --color-accent-emerald: var(--accent-emerald);
+  --color-accent-amber: var(--accent-amber);
+  --color-accent-rose: var(--accent-rose);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --font-sans: var(--font-inter), "Segoe UI Variable", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "Cascadia Code", ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  color-scheme: dark;
+}
+
+.os-wallpaper {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.18), transparent 42%),
+    radial-gradient(circle at 82% 28%, rgba(99, 102, 241, 0.2), transparent 45%),
+    radial-gradient(circle at 50% 95%, rgba(56, 189, 248, 0.14), transparent 50%),
+    linear-gradient(145deg, var(--bg-obsidian) 0%, var(--bg-deep-navy) 55%, #060b14 100%);
+}
+
+.glass-chrome {
+  background-color: var(--surface-taskbar);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-color: var(--border-subtle);
+}
+
+.glass-window {
+  background-color: var(--surface-window);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 var(--highlight-top),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
