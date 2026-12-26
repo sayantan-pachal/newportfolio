@@ -1,25 +1,73 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import {
+  ACHIEVEMENTS,
   BADGES,
   CERTIFICATIONS,
   DOCUMENTS,
+  EDUCATION,
   getDocumentById,
   isValidAppId,
+  OS_APPS,
   PORTFOLIO_PROFILE,
   PROJECTS,
   RESUME_DOC_ID,
+  SOCIALS,
   VFS_FILES,
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
 
-interface TerminalEntry {
+type LineKind = "system" | "user" | "output" | "success" | "warning" | "error";
+
+interface TerminalLine {
   id: number;
-  command?: string;
-  output: string;
-  tone?: "normal" | "accent" | "error";
+  kind: LineKind;
+  text: string;
 }
+
+const LINE_CLASS: Record<LineKind, string> = {
+  system: "text-[#94a3b8] italic",
+  user: "text-[#f8fafc] font-semibold mt-2",
+  output: "text-[#93c5fd]",
+  success: "text-[#4ade80]",
+  warning: "text-[#facc15] font-semibold mt-1",
+  error: "text-[#f87171] font-semibold",
+};
+
+const COMMAND_LIST = [
+  "help",
+  "about",
+  "whoami",
+  "skills",
+  "education",
+  "projects",
+  "mini-apps",
+  "certs",
+  "certifications",
+  "badges",
+  "awards",
+  "hobbies",
+  "contact",
+  "date",
+  "ls",
+  "dir",
+  "cd",
+  "cat",
+  "type",
+  "open",
+  "start",
+  "sudo",
+  "clear",
+  "cls",
+];
 
 const UNSUPPORTED_RUNTIMES = new Set([
   "go",
@@ -32,40 +80,127 @@ const UNSUPPORTED_RUNTIMES = new Set([
   "swift",
   "kotlin",
   "dotnet",
-  "bash",
-  "sudo",
 ]);
 
-const INITIAL_HISTORY: TerminalEntry[] = [
+const INITIAL_BOOT_LOG: Omit<TerminalLine, "id">[] = [
+  { kind: "system", text: "SayantanOS v3.5.0 (tty1)" },
   {
-    id: 1,
-    tone: "accent",
-    output: `${PORTFOLIO_PROFILE.osName} PowerShell ${PORTFOLIO_PROFILE.osBuild}\nType 'help' for available commands. Try 'open resume', 'certs', or 'ls documents'.`,
+    kind: "system",
+    text: "Establishing secure connection to portfolio... [OK]",
   },
+  {
+    kind: "system",
+    text: `Loading user profile: ${PORTFOLIO_PROFILE.name}... [OK]`,
+  },
+  { kind: "system", text: 'Type "help" to see available commands.' },
 ];
+
+const URL_REGEX = /(https?:\/\/[^\s]+)/g;
+
+function renderWithLinks(text: string): ReactNode {
+  const parts = text.split(URL_REGEX);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    part.startsWith("http://") || part.startsWith("https://") ? (
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className="underline decoration-[#60cdff]/60 underline-offset-2 hover:text-[#60cdff]"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+}
 
 export function TerminalApp() {
   const { openApp, openDocument } = useWindowManager();
-  const [cwd, setCwd] = useState("C:\\Users\\Sayantan");
+
   const [input, setInput] = useState("");
-  const [history, setHistory] = useState<TerminalEntry[]>(INITIAL_HISTORY);
-  const nextIdRef = useRef(2);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [cwd, setCwd] = useState("~");
+  const [lines, setLines] = useState<TerminalLine[]>(() =>
+    INITIAL_BOOT_LOG.map((entry, idx) => ({ ...entry, id: idx + 1 }))
+  );
+  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [historyIdx, setHistoryIdx] = useState(-1);
+
+  const nextIdRef = useRef(INITIAL_BOOT_LOG.length + 1);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [history]);
+  const pushLines = useCallback((batch: Array<Omit<TerminalLine, "id">>) => {
+    setLines((prev) => [
+      ...prev,
+      ...batch.map((item) => ({ ...item, id: nextIdRef.current++ })),
+    ]);
+  }, []);
 
-  const append = (entry: Omit<TerminalEntry, "id">) => {
-    const id = nextIdRef.current++;
-    setHistory((prev) => [...prev, { ...entry, id }]);
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [lines]);
+
+  const promptPrefix = `guest@sayantanos:${cwd}$`;
+
+  const getCompletions = (raw: string): string[] => {
+    const endsWithSpace = /\s$/.test(raw);
+    const trimmed = raw.trimStart();
+    const parts = trimmed.split(/\s+/);
+
+    if (parts.length <= 1 && !endsWithSpace) {
+      const prefix = (parts[0] ?? "").toLowerCase();
+      return COMMAND_LIST.filter((c) => c.startsWith(prefix));
+    }
+
+    const cmd = parts[0].toLowerCase();
+    const argPrefix = endsWithSpace
+      ? ""
+      : parts.slice(1).join(" ").toLowerCase();
+
+    if (cmd === "open" || cmd === "start") {
+      const targets = [
+        "resume",
+        "resume.pdf",
+        ...OS_APPS.map((a) => a.id),
+        ...DOCUMENTS.map((d) => d.id),
+      ];
+      return targets.filter((t) => t.toLowerCase().startsWith(argPrefix));
+    }
+
+    if (cmd === "cat" || cmd === "type") {
+      return Object.keys(VFS_FILES).filter((f) =>
+        f.toLowerCase().startsWith(argPrefix)
+      );
+    }
+
+    if (cmd === "ls" || cmd === "dir" || cmd === "cd") {
+      const folders = ["projects", "documents", "certifications", "..", "~"];
+      return folders.filter((f) => f.toLowerCase().startsWith(argPrefix));
+    }
+
+    return [];
   };
 
-  const runCommand = (raw: string) => {
-    const trimmed = raw.trim();
+  const execute = (rawCmd: string) => {
+    const trimmed = rawCmd.trim();
+    const promptLine: Omit<TerminalLine, "id"> = {
+      kind: "user",
+      text: `${promptPrefix} ${rawCmd}`,
+    };
+
+    if (trimmed) {
+      setCmdHistory((prev) => [...prev, trimmed]);
+    }
+    setHistoryIdx(-1);
+
     if (!trimmed) {
-      append({ command: raw, output: "" });
+      pushLines([promptLine]);
       return;
     }
 
@@ -75,261 +210,460 @@ export function TerminalApp() {
     const argLower = arg.toLowerCase().trim();
 
     if (cmd === "clear" || cmd === "cls") {
-      setHistory([]);
+      setLines([]);
       return;
     }
 
     if (cmd === "help") {
-      append({
-        command: trimmed,
-        tone: "accent",
-        output: [
-          "Available commands:",
-          "  help                   Show this help menu",
-          "  whoami | about         Show profile summary",
-          "  education              Show education timeline",
-          "  skills                 List languages, frameworks, and tools",
-          "  projects               List all projects",
-          "  certs | certifications List certifications & PDF IDs",
-          "  badges                 List Credly digital badges",
-          "  contact                Show email and social links",
-          "  dir | ls [folder]      List files (try: ls documents, ls certifications)",
-          "  cat | type <file>      Print a virtual file (e.g. cat about.txt)",
-          "  open | start <target>  Open app or PDF (resume, reader, <doc-id>, projects, ...)",
-          "  clear | cls            Clear terminal output",
-        ].join("\n"),
-      });
+      pushLines([
+        promptLine,
+        { kind: "output", text: "Available commands:" },
+        { kind: "success", text: "  about            - Professional overview & background" },
+        { kind: "success", text: "  skills           - Technical skills & languages" },
+        { kind: "success", text: "  education        - Academic background" },
+        { kind: "success", text: "  projects         - Main portfolio projects" },
+        { kind: "success", text: "  mini-apps        - Mini-apps & UI experiments" },
+        { kind: "success", text: "  certs            - Certifications & PDF document IDs" },
+        { kind: "success", text: "  badges           - Coursera/IBM Credly badges" },
+        { kind: "success", text: "  awards           - Achievements & recognitions" },
+        { kind: "success", text: "  hobbies          - What I do offline" },
+        { kind: "success", text: "  contact          - Email & social links" },
+        { kind: "output", text: "  ls [folder]      - List directory contents (documents, certifications)" },
+        { kind: "output", text: "  cd <dir>         - Change directory (~, .., projects, documents)" },
+        { kind: "output", text: "  cat <file>       - Print virtual file (e.g. cat about.txt)" },
+        { kind: "output", text: "  open <app|doc>   - Launch app or PDF (resume, reader, <doc-id>)" },
+        { kind: "output", text: "  whoami           - Print effective user" },
+        { kind: "output", text: "  date             - Print current date and time" },
+        { kind: "output", text: "  clear            - Clear terminal screen (Ctrl+L)" },
+      ]);
       return;
     }
 
-    if (cmd === "dir" || cmd === "ls") {
+    if (cmd === "whoami") {
+      pushLines([
+        promptLine,
+        {
+          kind: "output",
+          text: `guest (Viewing profile: ${PORTFOLIO_PROFILE.name}, aka ${PORTFOLIO_PROFILE.nickname})`,
+        },
+      ]);
+      return;
+    }
+
+    if (cmd === "about") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: `[ ${PORTFOLIO_PROFILE.name} — ${PORTFOLIO_PROFILE.role} ]` },
+        { kind: "output", text: `  Location     : ${PORTFOLIO_PROFILE.location}` },
+        { kind: "output", text: `  Availability : ${PORTFOLIO_PROFILE.availability}` },
+        { kind: "output", text: `  Email        : ${PORTFOLIO_PROFILE.email}` },
+        ...PORTFOLIO_PROFILE.aboutParagraphs.map((p) => ({
+          kind: "output" as LineKind,
+          text: `  ${p}`,
+        })),
+      ]);
+      return;
+    }
+
+    if (cmd === "skills") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: "[ LANGUAGES ]" },
+        { kind: "output", text: `  ${PORTFOLIO_PROFILE.skills.languages.join(", ")}` },
+        { kind: "warning", text: "[ WEB & FRAMEWORKS ]" },
+        { kind: "output", text: `  ${PORTFOLIO_PROFILE.skills.frameworks.join(", ")}` },
+        { kind: "warning", text: "[ TOOLS & DB ]" },
+        { kind: "output", text: `  ${PORTFOLIO_PROFILE.skills.databasesAndCloud.join(", ")}` },
+      ]);
+      return;
+    }
+
+    if (cmd === "education") {
+      pushLines([
+        promptLine,
+        ...EDUCATION.flatMap((edu) => [
+          { kind: "warning" as LineKind, text: `[ ${edu.institution} ]` },
+          { kind: "success" as LineKind, text: `  ${edu.degree} - ${edu.branch}` },
+          { kind: "output" as LineKind, text: `  Timeline: ${edu.year}` },
+          ...(edu.details.length
+            ? [{ kind: "output" as LineKind, text: `  ${edu.details.join(" · ")}` }]
+            : []),
+        ]),
+      ]);
+      return;
+    }
+
+    if (cmd === "awards") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: "[ ACHIEVEMENTS ]" },
+        ...ACHIEVEMENTS.map((a) => ({
+          kind: "success" as LineKind,
+          text: `  ${a.name} — ${a.award} (${a.year})`,
+        })),
+      ]);
+      return;
+    }
+
+    if (cmd === "hobbies") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: "[ HOBBIES ]" },
+        ...PORTFOLIO_PROFILE.hobbies.map((h) => ({
+          kind: "output" as LineKind,
+          text: `  - ${h}`,
+        })),
+      ]);
+      return;
+    }
+
+    if (cmd === "contact") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: PORTFOLIO_PROFILE.contactIntro },
+        { kind: "output", text: `  Email    : ${PORTFOLIO_PROFILE.email}` },
+        { kind: "output", text: `  Location : ${PORTFOLIO_PROFILE.location}` },
+        ...SOCIALS.map((s) => ({
+          kind: "output" as LineKind,
+          text: `  ${s.social.padEnd(9, " ")}: ${s.url}`,
+        })),
+      ]);
+      return;
+    }
+
+    if (cmd === "projects") {
+      const main = PROJECTS.filter((p) => p.category !== "Mini-Apps");
+      pushLines([
+        promptLine,
+        { kind: "warning", text: `[ PROJECTS (${main.length}) ]` },
+        ...main.flatMap((p, idx) => [
+          {
+            kind: "success" as LineKind,
+            text: `  ${idx + 1}. ${p.title}${p.code ? ` (${p.code})` : ""} — ${p.category} [${p.status}]`,
+          },
+          { kind: "output" as LineKind, text: `     ${p.summary}` },
+          ...(p.liveUrl
+            ? [{ kind: "output" as LineKind, text: `     Live: ${p.liveUrl}` }]
+            : []),
+          ...(p.githubUrl
+            ? [{ kind: "output" as LineKind, text: `     Repo: ${p.githubUrl}` }]
+            : []),
+        ]),
+      ]);
+      return;
+    }
+
+    if (cmd === "mini-apps") {
+      const minis = PROJECTS.filter((p) => p.category === "Mini-Apps");
+      pushLines([
+        promptLine,
+        { kind: "warning", text: `[ MINI-APPS (${minis.length}) ]` },
+        ...minis.flatMap((p, idx) => [
+          { kind: "success" as LineKind, text: `  ${idx + 1}. ${p.title}` },
+          { kind: "output" as LineKind, text: `     ${p.summary}` },
+          ...(p.liveUrl
+            ? [{ kind: "output" as LineKind, text: `     Live: ${p.liveUrl}` }]
+            : []),
+        ]),
+      ]);
+      return;
+    }
+
+    if (cmd === "certs" || cmd === "certifications") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: `[ CERTIFICATIONS (${CERTIFICATIONS.length}) ]` },
+        ...CERTIFICATIONS.flatMap((c, idx) => [
+          {
+            kind: "success" as LineKind,
+            text: `  ${idx + 1}. ${c.name} (${c.date})`,
+          },
+          {
+            kind: "output" as LineKind,
+            text: `     ${c.issuerDetail}${c.credentialId ? ` · ID: ${c.credentialId}` : ""} · open ${c.documentId}`,
+          },
+          { kind: "output" as LineKind, text: `     Verify: ${c.verifyUrl}` },
+        ]),
+      ]);
+      return;
+    }
+
+    if (cmd === "badges") {
+      pushLines([
+        promptLine,
+        { kind: "warning", text: `[ CREDLY BADGES (${BADGES.length}) ]` },
+        ...BADGES.flatMap((b, idx) => [
+          { kind: "success" as LineKind, text: `  ${idx + 1}. ${b.name} (${b.date})` },
+          { kind: "output" as LineKind, text: `     Verify: ${b.verifyUrl}` },
+        ]),
+      ]);
+      return;
+    }
+
+    if (cmd === "date") {
+      pushLines([promptLine, { kind: "output", text: new Date().toString() }]);
+      return;
+    }
+
+    if (cmd === "ls" || cmd === "dir") {
       if (argLower === "documents" || argLower === "pdfs") {
-        append({
-          command: trimmed,
-          output: DOCUMENTS.map(
-            (d) => `  -a----  ${d.sizeLabel?.padStart(6, " ")}  ${d.fileName}  [${d.id}]`
-          ).join("\n"),
-        });
+        pushLines([
+          promptLine,
+          ...DOCUMENTS.map((d) => ({
+            kind: "output" as LineKind,
+            text: `  ${(d.sizeLabel ?? "").padStart(7, " ")}  ${d.fileName}  (${d.id})`,
+          })),
+        ]);
         return;
       }
       if (argLower === "certifications" || argLower === "certs") {
-        append({
-          command: trimmed,
-          output: CERTIFICATIONS.map(
-            (c) => `  -a----  ${c.shortName}  [${c.documentId ?? "no-pdf"}]`
-          ).join("\n"),
-        });
+        pushLines([
+          promptLine,
+          ...CERTIFICATIONS.map((c) => ({
+            kind: "output" as LineKind,
+            text: `  ${c.shortName.padEnd(36, " ")} ${c.documentId ?? "no-pdf"}`,
+          })),
+        ]);
         return;
       }
-      append({
-        command: trimmed,
-        output: [
-          "  d-----  documents/",
-          "  d-----  certifications/",
-          ...Object.keys(VFS_FILES).map((file) => `  -a----  ${file}`),
-        ].join("\n"),
-      });
+      pushLines([
+        promptLine,
+        {
+          kind: "output",
+          text: [
+            "projects/",
+            "documents/",
+            "certifications/",
+            ...Object.keys(VFS_FILES),
+          ].join("   "),
+        },
+      ]);
       return;
     }
 
     if (cmd === "cd") {
-      if (!argLower || argLower === "~" || argLower === "\\" || argLower === "..") {
-        setCwd("C:\\Users\\Sayantan");
-        append({ command: trimmed, output: "" });
+      if (!argLower || argLower === "~" || argLower === "..") {
+        setCwd("~");
+        pushLines([promptLine]);
       } else if (["projects", "documents", "certifications"].includes(argLower)) {
-        setCwd(`C:\\Users\\Sayantan\\${argLower}`);
-        append({ command: trimmed, output: "" });
+        setCwd(`~/${argLower}`);
+        pushLines([promptLine]);
       } else {
-        append({
-          command: trimmed,
-          tone: "error",
-          output: `cd: Cannot find path '${arg}'.`,
-        });
+        pushLines([
+          promptLine,
+          { kind: "error", text: `cd: ${arg}: No such file or directory` },
+        ]);
       }
       return;
     }
 
     if (cmd === "cat" || cmd === "type") {
       if (!argLower) {
-        append({
-          command: trimmed,
-          tone: "error",
-          output: `Usage: ${cmd} <filename> (try: ${cmd} about.txt)`,
-        });
+        pushLines([
+          promptLine,
+          { kind: "error", text: `usage: ${cmd} <filename> (try: cat about.txt)` },
+        ]);
       } else if (argLower in VFS_FILES) {
-        append({ command: trimmed, output: VFS_FILES[argLower] });
+        pushLines([promptLine, { kind: "output", text: VFS_FILES[argLower] }]);
       } else {
-        append({
-          command: trimmed,
-          tone: "error",
-          output: `${cmd}: '${arg}' not found. Run 'ls' to list files.`,
-        });
+        pushLines([
+          promptLine,
+          { kind: "error", text: `${cmd}: ${arg}: No such file` },
+        ]);
       }
-      return;
-    }
-
-    if (cmd === "whoami" || cmd === "about") {
-      append({ command: trimmed, output: VFS_FILES["about.txt"] });
-      return;
-    }
-
-    if (cmd === "education") {
-      append({ command: trimmed, output: VFS_FILES["education.md"] });
-      return;
-    }
-
-    if (cmd === "skills") {
-      append({ command: trimmed, output: VFS_FILES["skills.txt"] });
-      return;
-    }
-
-    if (cmd === "certs" || cmd === "certifications") {
-      append({ command: trimmed, output: VFS_FILES["certifications.txt"] });
-      return;
-    }
-
-    if (cmd === "badges") {
-      append({
-        command: trimmed,
-        output: BADGES.map(
-          (b, i) => `${i + 1}. ${b.name} — ${b.issuer} (${b.date})`
-        ).join("\n"),
-      });
-      return;
-    }
-
-    if (cmd === "projects") {
-      append({
-        command: trimmed,
-        output: PROJECTS.map(
-          (p, i) =>
-            `${i + 1}. ${p.title}${p.code ? ` [${p.code}]` : ""} (${p.category})\n   ${p.summary}`
-        ).join("\n\n"),
-      });
-      return;
-    }
-
-    if (cmd === "contact") {
-      append({ command: trimmed, output: VFS_FILES["contact.txt"] });
       return;
     }
 
     if (cmd === "open" || cmd === "start") {
       if (argLower === "resume" || argLower === "resume.pdf") {
         openDocument(RESUME_DOC_ID);
-        append({
-          command: trimmed,
-          tone: "accent",
-          output: "Opening Resume.pdf in Adobe Acrobat...",
-        });
+        pushLines([
+          promptLine,
+          { kind: "success", text: "Opening Resume.pdf in Adobe Acrobat..." },
+        ]);
         return;
       }
 
-      const matchingDoc =
+      const docMatch =
         getDocumentById(argLower) ??
         DOCUMENTS.find(
           (d) =>
             d.fileName.toLowerCase() === argLower ||
             d.title.toLowerCase().includes(argLower)
         );
-      if (argLower && matchingDoc) {
-        openDocument(matchingDoc.id);
-        append({
-          command: trimmed,
-          tone: "accent",
-          output: `Opening '${matchingDoc.fileName}' in Adobe Acrobat...`,
-        });
+      if (argLower && docMatch) {
+        openDocument(docMatch.id);
+        pushLines([
+          promptLine,
+          {
+            kind: "success",
+            text: `Opening ${docMatch.fileName} in Adobe Acrobat...`,
+          },
+        ]);
+        return;
+      }
+
+      if (argLower === "explorer" || argLower === "files") {
+        openApp("projects", "home");
+        pushLines([
+          promptLine,
+          { kind: "success", text: "Launching File Explorer..." },
+        ]);
         return;
       }
 
       if (isValidAppId(argLower)) {
         openApp(argLower);
-        append({
-          command: trimmed,
-          tone: "accent",
-          output: `Launching '${argLower}'...`,
-        });
+        pushLines([
+          promptLine,
+          { kind: "success", text: `Launching ${argLower}...` },
+        ]);
         return;
       }
 
-      append({
-        command: trimmed,
-        tone: "error",
-        output: `Unknown target '${arg}'. Try: resume, reader, about, projects, github, terminal, contact, settings, or a document id from 'ls documents'.`,
-      });
+      pushLines([
+        promptLine,
+        {
+          kind: "error",
+          text: `open: '${arg}' not found. Try: resume, reader, about, projects, explorer, github, contact, settings, or a PDF doc ID.`,
+        },
+      ]);
+      return;
+    }
+
+    if (cmd === "sudo") {
+      pushLines([
+        promptLine,
+        {
+          kind: "error",
+          text: argLower
+            ? "Permission denied. Only Niku has root privileges."
+            : "guest is not in the sudoers file. This incident will be reported to Sayantan.",
+        },
+      ]);
       return;
     }
 
     if (UNSUPPORTED_RUNTIMES.has(cmd)) {
-      append({
-        command: trimmed,
-        tone: "error",
-        output: `'${cmd}' is not available in this browser shell.\nType 'help' to see supported commands.`,
-      });
+      pushLines([
+        promptLine,
+        {
+          kind: "error",
+          text: `${cmd}: runtime not installed in SayantanOS browser tty. Type "help" for available commands.`,
+        },
+      ]);
       return;
     }
 
-    append({
-      command: trimmed,
-      tone: "error",
-      output: `'${cmd}' is not recognized as a cmdlet, function, or script file.\nType 'help' to see available commands.`,
-    });
+    pushLines([
+      promptLine,
+      {
+        kind: "error",
+        text: `bash: ${cmd}: command not found. Type "help" for available commands.`,
+      },
+    ]);
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    runCommand(input);
-    setInput("");
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.ctrlKey && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      setLines([]);
+      return;
+    }
+
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const matches = getCompletions(input);
+      if (matches.length === 1) {
+        const parts = input.trimStart().split(/\s+/);
+        if (parts.length <= 1 && !/\s$/.test(input)) {
+          setInput(matches[0]);
+        } else {
+          setInput(`${parts[0]} ${matches[0]}`);
+        }
+      } else if (matches.length > 1) {
+        pushLines([
+          { kind: "user", text: `${promptPrefix} ${input}` },
+          { kind: "system", text: matches.join("   ") },
+        ]);
+      }
+      return;
+    }
+
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (historyIdx < cmdHistory.length - 1) {
+        const nextIdx = historyIdx + 1;
+        setHistoryIdx(nextIdx);
+        setInput(cmdHistory[cmdHistory.length - 1 - nextIdx]);
+      }
+      return;
+    }
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (historyIdx > 0) {
+        const nextIdx = historyIdx - 1;
+        setHistoryIdx(nextIdx);
+        setInput(cmdHistory[cmdHistory.length - 1 - nextIdx]);
+      } else if (historyIdx === 0) {
+        setHistoryIdx(-1);
+        setInput("");
+      }
+      return;
+    }
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      execute(input);
+      setInput("");
+    }
   };
 
   return (
     <div
+      ref={scrollRef}
       onClick={() => inputRef.current?.focus()}
-      className="flex h-full cursor-text flex-col bg-[rgba(11,14,21,0.94)] p-4 font-mono text-[13px] leading-relaxed text-[#f8fafc]"
+      style={{
+        fontFamily:
+          '"Cascadia Mono", "Consolas", var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace',
+      }}
+      className="h-full w-full cursor-text overflow-y-auto bg-[#0c0e14] px-4 py-3 text-[13px] leading-[1.55] text-[#e2e8f0]"
     >
-      <div className="flex-1 space-y-2.5 overflow-auto pr-1">
-        {history.map((item) => (
-          <div key={item.id}>
-            {typeof item.command === "string" && (
-              <p className="break-all">
-                <span className="text-[#60cdff]">PS {cwd}&gt;</span>{" "}
-                <span className="text-[#f8fafc]">{item.command}</span>
-              </p>
-            )}
-            {item.output && (
-              <pre
-                className={`mt-1 whitespace-pre-wrap break-words font-mono text-xs ${
-                  item.tone === "error"
-                    ? "text-[#fb7185]"
-                    : item.tone === "accent"
-                      ? "text-[#34d399]"
-                      : "text-[#cbd5e1]"
-                }`}
-              >
-                {item.output}
-              </pre>
-            )}
-          </div>
-        ))}
-        <div ref={bottomRef} />
-      </div>
+      {/* Flat monospace output stream — zero card/pill wrapper divs */}
+      {lines.map((line) => (
+        <pre
+          key={line.id}
+          className={`m-0 whitespace-pre-wrap break-words font-[inherit] ${LINE_CLASS[line.kind]}`}
+        >
+          {renderWithLinks(line.text)}
+        </pre>
+      ))}
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-2 flex shrink-0 items-center gap-2 border-t border-white/[0.08] pt-2.5"
-      >
-        <span className="shrink-0 text-xs text-[#60cdff]">PS {cwd}&gt;</span>
-        <input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Type 'help', 'open resume', or 'ls documents'..."
-          autoComplete="off"
-          spellCheck={false}
-          className="w-full bg-transparent text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70"
-        />
-      </form>
+      {/* Blended inline prompt line with blinking cursor */}
+      <label className="mt-2 flex items-center gap-2 font-semibold">
+        <span className="shrink-0 text-[#4ade80]">{promptPrefix}</span>
+        <span className="relative flex min-w-0 flex-1 items-center">
+          <span className="whitespace-pre text-[#f8fafc]">{input}</span>
+          <span
+            aria-hidden="true"
+            className="inline-block h-[1.15em] w-[7px] shrink-0 animate-pulse bg-[#e2e8f0]"
+          />
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            aria-label="Terminal command input"
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className="absolute inset-0 h-full w-full border-0 bg-transparent p-0 text-transparent caret-transparent outline-none"
+          />
+        </span>
+      </label>
     </div>
   );
 }

@@ -111,11 +111,12 @@ export const DESKTOP_GRID_PADDING = 16;
 export const DESKTOP_CELL_WIDTH = 88;
 export const DESKTOP_CELL_HEIGHT = 96;
 
-export const DESKTOP_LAYOUT_STORAGE_KEY = "sayantan_os_desktop_icons_v1";
+export const DESKTOP_LAYOUT_STORAGE_KEY = "sayantanos_desktop_layout_v2";
 export const TASKBAR_ORDER_STORAGE_KEY = "sayantan_os_taskbar_order_v1";
 export const READER_STORAGE_KEY = "sayantanos_reader_v1";
 
 const MAX_RECENT_DOCS = 12;
+const DEFAULT_MAX_ROWS_PER_COL = 5;
 
 export const DEFAULT_TASKBAR_ORDER: AppId[] = OS_APPS.filter(
   (app) => app.pinnedOnTaskbar
@@ -125,23 +126,26 @@ export const DEFAULT_STARRED_DOC_IDS: string[] = DOCUMENTS.filter(
   (doc) => doc.pinnedToQuickAccess
 ).map((doc) => doc.id);
 
+/**
+ * Exact canonical default desktop icon grid:
+ * Col 0: About Me (0,0), Adobe Acrobat (0,1), File Explorer (0,2), GitHub (0,3), Terminal (0,4)
+ * Col 1: Contact (1,0)
+ */
 export function getDefaultIconPositions(): DesktopIconPositions {
-  const positions = {} as DesktopIconPositions;
-  let desktopRow = 0;
-  OS_APPS.forEach((app) => {
-    if (app.showOnDesktop) {
-      positions[app.id] = { col: 0, row: desktopRow++ };
-    } else {
-      positions[app.id] = { col: 0, row: 0 };
-    }
-  });
-  return positions;
+  return {
+    about: { col: 0, row: 0 },
+    reader: { col: 0, row: 1 },
+    projects: { col: 0, row: 2 },
+    github: { col: 0, row: 3 },
+    terminal: { col: 0, row: 4 },
+    contact: { col: 1, row: 0 },
+    settings: { col: 1, row: 1 },
+  };
 }
 
-export function findNearestFreeCell(
+function findFreeCellInSet(
   target: DesktopIconCell,
-  iconId: AppId,
-  positions: DesktopIconPositions,
+  occupied: Set<string>,
   maxCols: number,
   maxRows: number
 ): DesktopIconCell {
@@ -150,16 +154,11 @@ export function findNearestFreeCell(
   const startCol = Math.min(Math.max(0, target.col), safeMaxCols - 1);
   const startRow = Math.min(Math.max(0, target.row), safeMaxRows - 1);
 
-  const occupied = new Set<string>();
-  for (const [id, cell] of Object.entries(positions) as [AppId, DesktopIconCell][]) {
-    if (id === iconId || !APP_REGISTRY[id]?.showOnDesktop) continue;
-    occupied.add(`${cell.col},${cell.row}`);
-  }
-
   if (!occupied.has(`${startCol},${startRow}`)) {
     return { col: startCol, row: startRow };
   }
 
+  // BFS outward preferring nearest free cell within viewport bounds
   const queue: DesktopIconCell[] = [{ col: startCol, row: startRow }];
   const visited = new Set<string>([`${startCol},${startRow}`]);
   const dirs = [
@@ -185,33 +184,79 @@ export function findNearestFreeCell(
     }
   }
 
+  // Fallback: column-major scan outside tight initial area
+  for (let c = 0; c < safeMaxCols + 4; c++) {
+    for (let r = 0; r < safeMaxRows; r++) {
+      if (!occupied.has(`${c},${r}`)) return { col: c, row: r };
+    }
+  }
+
   return { col: startCol, row: startRow };
+}
+
+/**
+ * Strict unique-cell invariant sanitizer:
+ * - Ignores unknown/stale app IDs
+ * - Clamps every {col, row} inside [0..maxCols-1] x [0..maxRows-1]
+ * - Guarantees NO two desktop icons ever share the same cell
+ */
+export function normalizeDesktopLayout(
+  raw: Partial<Record<string, unknown>> | DesktopIconPositions | null | undefined,
+  maxCols = 14,
+  maxRows = DEFAULT_MAX_ROWS_PER_COL
+): DesktopIconPositions {
+  const defaults = getDefaultIconPositions();
+  const safeMaxCols = Math.max(1, maxCols);
+  const safeMaxRows = Math.max(1, maxRows);
+  const occupied = new Set<string>();
+  const result = { ...defaults };
+
+  const desktopApps = OS_APPS.filter((app) => app.showOnDesktop);
+  for (const app of desktopApps) {
+    const candidate = raw ? (raw as Record<string, unknown>)[app.id] : undefined;
+    let desired: DesktopIconCell = defaults[app.id];
+    if (
+      candidate &&
+      typeof candidate === "object" &&
+      typeof (candidate as DesktopIconCell).col === "number" &&
+      typeof (candidate as DesktopIconCell).row === "number" &&
+      Number.isFinite((candidate as DesktopIconCell).col) &&
+      Number.isFinite((candidate as DesktopIconCell).row)
+    ) {
+      desired = {
+        col: Math.max(0, Math.round((candidate as DesktopIconCell).col)),
+        row: Math.max(0, Math.round((candidate as DesktopIconCell).row)),
+      };
+    }
+
+    const assigned = findFreeCellInSet(desired, occupied, safeMaxCols, safeMaxRows);
+    occupied.add(`${assigned.col},${assigned.row}`);
+    result[app.id] = assigned;
+  }
+
+  return result;
+}
+
+export function findNearestFreeCell(
+  target: DesktopIconCell,
+  iconId: AppId,
+  positions: DesktopIconPositions,
+  maxCols: number,
+  maxRows: number
+): DesktopIconCell {
+  const occupied = new Set<string>();
+  for (const [id, cell] of Object.entries(positions) as [AppId, DesktopIconCell][]) {
+    if (id === iconId || !APP_REGISTRY[id]?.showOnDesktop) continue;
+    occupied.add(`${cell.col},${cell.row}`);
+  }
+  return findFreeCellInSet(target, occupied, maxCols, maxRows);
 }
 
 function sanitizeDesktopPositions(raw: unknown): DesktopIconPositions | null {
   if (!raw || typeof raw !== "object") return null;
-  const defaults = getDefaultIconPositions();
-  const obj = raw as Record<string, unknown>;
-  const result = { ...defaults };
-
-  for (const app of OS_APPS) {
-    const entry = obj[app.id];
-    if (
-      entry &&
-      typeof entry === "object" &&
-      typeof (entry as DesktopIconCell).col === "number" &&
-      typeof (entry as DesktopIconCell).row === "number" &&
-      Number.isFinite((entry as DesktopIconCell).col) &&
-      Number.isFinite((entry as DesktopIconCell).row)
-    ) {
-      result[app.id] = {
-        col: Math.max(0, Math.round((entry as DesktopIconCell).col)),
-        row: Math.max(0, Math.round((entry as DesktopIconCell).row)),
-      };
-    }
-  }
-
-  return result;
+  // Preserve valid high-row drops for tall monitors while enforcing unique cells;
+  // DesktopShell clamps dynamically to the actual measured viewport bounds.
+  return normalizeDesktopLayout(raw as Record<string, unknown>, 40, 20);
 }
 
 function sanitizeTaskbarOrder(raw: unknown): AppId[] | null {
@@ -966,16 +1011,17 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         action.bounds.maxCols,
         action.bounds.maxRows
       );
-      const current = state.desktopIconPositions[action.id];
-      if (current.col === resolved.col && current.row === resolved.row) {
-        return state;
-      }
-      return {
-        ...state,
-        desktopIconPositions: {
+      const updated = normalizeDesktopLayout(
+        {
           ...state.desktopIconPositions,
           [action.id]: resolved,
         },
+        action.bounds.maxCols,
+        action.bounds.maxRows
+      );
+      return {
+        ...state,
+        desktopIconPositions: updated,
       };
     }
 

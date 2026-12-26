@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
@@ -24,6 +25,7 @@ import {
   DESKTOP_CELL_WIDTH,
   DESKTOP_GRID_PADDING,
   findNearestFreeCell,
+  normalizeDesktopLayout,
   useWindowManager,
   type DesktopIconCell,
 } from "@/lib/windowStore";
@@ -119,10 +121,21 @@ export function DesktopShell() {
     maxRows: number;
   }>({
     width: 1280,
-    height: 720,
+    height: 560,
     maxCols: 14,
-    maxRows: 7,
+    maxRows: 5,
   });
+
+  // Strict unique-cell normalization on every render / resize / hydration
+  const normalizedPositions = useMemo(
+    () =>
+      normalizeDesktopLayout(
+        desktopIconPositions,
+        bounds.maxCols,
+        bounds.maxRows
+      ),
+    [desktopIconPositions, bounds.maxCols, bounds.maxRows]
+  );
 
   // Smooth crossfade whenever active wallpaper changes
   useEffect(() => {
@@ -177,11 +190,6 @@ export function DesktopShell() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [contextMenu]);
 
-  const getClampedCell = (cell: DesktopIconCell): DesktopIconCell => ({
-    col: Math.min(Math.max(0, cell.col), Math.max(0, bounds.maxCols - 1)),
-    row: Math.min(Math.max(0, cell.row), Math.max(0, bounds.maxRows - 1)),
-  });
-
   const handleIconPointerDown = (
     e: PointerEvent<HTMLButtonElement>,
     id: AppId
@@ -192,7 +200,7 @@ export function DesktopShell() {
     setShowViewSubmenu(false);
     if (isStartMenuOpen) closeStartMenu();
 
-    const cell = getClampedCell(desktopIconPositions[id]);
+    const cell = normalizedPositions[id];
     const origin = cellToPx(cell);
     const state: DragState = {
       id,
@@ -243,7 +251,7 @@ export function DesktopShell() {
     const snapCell = findNearestFreeCell(
       rawCell,
       active.id,
-      desktopIconPositions,
+      normalizedPositions,
       bounds.maxCols,
       bounds.maxRows
     );
@@ -386,8 +394,8 @@ export function DesktopShell() {
             const isSelected = selectedIcon === app.id;
             const isDraggingThis =
               dragState?.id === app.id && dragState.moved;
-            const clamped = getClampedCell(desktopIconPositions[app.id]);
-            const restPx = cellToPx(clamped);
+            const cell = normalizedPositions[app.id];
+            const restPx = cellToPx(cell);
             const renderX = isDraggingThis ? dragState.currentPxX : restPx.x;
             const renderY = isDraggingThis ? dragState.currentPxY : restPx.y;
 
