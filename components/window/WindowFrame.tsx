@@ -137,13 +137,11 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
       aria-label={`${app.name} window`}
       style={frameStyle}
       onMouseDown={() => focusApp(id)}
-      className={`fixed flex-col overflow-hidden border border-white/[0.12] transition-[opacity,transform] duration-150 ${
+      className={`fixed flex-col overflow-hidden transition-[opacity,transform] duration-150 ${
         win.isMaximized ? "rounded-none" : "rounded-[8px]"
       } ${win.isMinimized ? "hidden" : "flex"} ${
-        isActive
-          ? "bg-[rgba(22,25,33,0.9)] shadow-[0_20px_50px_rgba(0,0,0,0.55)]"
-          : "bg-[rgba(22,25,33,0.8)] shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
-      } backdrop-blur-[22px]`}
+        isActive ? "win11-mica-window" : "win11-mica-window-inactive"
+      }`}
     >
       {/* Windows 11 Mica Titlebar */}
       <div
@@ -151,11 +149,11 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
         onPointerMove={handleTitlePointerMove}
         onPointerUp={handleTitlePointerUp}
         onDoubleClick={() => toggleMaximize(id)}
-        className="flex h-9 shrink-0 cursor-default select-none items-center justify-between border-b border-white/[0.07] bg-[rgba(32,34,42,0.85)] pl-3"
+        className="flex h-9 shrink-0 cursor-default select-none items-center justify-between border-b border-white/[0.06] bg-[rgba(18,21,29,0.78)] pl-3"
       >
         <div className="flex min-w-0 items-center gap-2">
           <AppIcon id={id} className="h-4 w-4 shrink-0" />
-          <span className="truncate text-[12px] font-normal text-white/90">
+          <span className="truncate text-[12px] font-medium text-[#f8fafc]">
             {app.name}
           </span>
         </div>

@@ -2,14 +2,17 @@
 
 :root {
   /* Base Wallpaper & Canvas */
-  --bg-obsidian: #07111f;
-  --bg-deep-navy: #0d2137;
+  --bg-obsidian: #071126;
+  --bg-deep-navy: #0d1b3d;
 
-  /* Acrylic / Glass Surfaces (Desktop Windows & Taskbar) */
-  --surface-window: rgba(15, 23, 42, 0.72);
-  --surface-window-active: rgba(15, 23, 42, 0.84);
-  --surface-taskbar: rgba(10, 15, 28, 0.78);
-  --surface-sidebar: rgba(8, 13, 25, 0.65);
+  /* Acrylic / Mica Surfaces (Desktop Windows, Titlebar & Taskbar) */
+  --surface-window: rgba(24, 27, 36, 0.78);
+  --surface-window-active: rgba(24, 27, 36, 0.86);
+  --surface-titlebar: rgba(18, 21, 29, 0.78);
+  --surface-taskbar: rgba(20, 24, 34, 0.74);
+  --surface-sidebar: rgba(14, 17, 24, 0.62);
+  --surface-card: rgba(255, 255, 255, 0.045);
+  --surface-card-hover: rgba(255, 255, 255, 0.075);
 
   /* Mobile Material Dark Surfaces (Android) */
   --surface-android-bg: #0b1120;
@@ -17,27 +20,31 @@
   --surface-android-nav: rgba(7, 11, 20, 0.92);
 
   /* Borders & Specular Highlights */
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-active: rgba(56, 189, 248, 0.35);
-  --highlight-top: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-window: rgba(255, 255, 255, 0.14);
+  --border-active: rgba(96, 205, 255, 0.45);
+  --highlight-top: rgba(255, 255, 255, 0.12);
 
-  /* Brand & Accent Grading */
-  --accent-cyan: #22d3ee;
+  /* Fluent Brand & Accent Grading */
+  --accent-fluent: #0078d4;
+  --accent-fluent-hover: #1a88e0;
+  --accent-cyan: #60cdff;
   --accent-sky: #38bdf8;
   --accent-indigo: #6366f1;
   --accent-emerald: #10b981;
   --accent-amber: #f59e0b;
   --accent-rose: #f43f5e;
 
-  /* Typography Colors */
+  /* High-Contrast Typography Colors */
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
 }
 
 @theme inline {
   --color-obsidian: var(--bg-obsidian);
   --color-deep-navy: var(--bg-deep-navy);
+  --color-accent-fluent: var(--accent-fluent);
   --color-accent-cyan: var(--accent-cyan);
   --color-accent-sky: var(--accent-sky);
   --color-accent-indigo: var(--accent-indigo);
@@ -60,31 +67,125 @@
     overflow: hidden;
     color-scheme: dark;
   }
+
+  /* Thin Windows 11 Fluent Scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.18);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.32);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
+/* Luminous Windows 11 Dark "Bloom" Wallpaper */
 .os-wallpaper {
   background:
-    radial-gradient(60% 55% at 38% 58%, rgba(0, 162, 237, 0.32) 0%, rgba(0, 103, 192, 0.22) 38%, transparent 72%),
-    radial-gradient(52% 48% at 62% 42%, rgba(26, 69, 176, 0.42) 0%, rgba(59, 29, 117, 0.2) 48%, transparent 76%),
-    radial-gradient(45% 40% at 50% 54%, rgba(96, 205, 255, 0.18) 0%, transparent 65%),
-    radial-gradient(90% 80% at 50% 100%, rgba(59, 29, 117, 0.28) 0%, transparent 60%),
-    linear-gradient(160deg, #060d1f 0%, #0a162e 52%, #050a18 100%);
+    radial-gradient(62% 58% at 32% 56%, rgba(0, 120, 212, 0.45) 0%, rgba(0, 120, 212, 0.18) 45%, transparent 74%),
+    radial-gradient(54% 52% at 64% 38%, rgba(56, 189, 248, 0.3) 0%, rgba(0, 120, 212, 0.22) 40%, transparent 74%),
+    radial-gradient(58% 55% at 54% 68%, rgba(79, 70, 229, 0.35) 0%, transparent 70%),
+    radial-gradient(48% 44% at 78% 72%, rgba(124, 58, 237, 0.2) 0%, transparent 66%),
+    linear-gradient(155deg, #071126 0%, #0d1b3d 52%, #071126 100%);
 }
 
 .win11-bloom-petal {
-  filter: blur(28px);
+  filter: blur(26px);
   will-change: transform;
 }
 
+.win11-mica-window {
+  background-color: var(--surface-window-active);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--border-window);
+  box-shadow:
+    inset 0 1px 0 var(--highlight-top),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.win11-mica-window-inactive {
+  background-color: var(--surface-window);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 38px rgba(0, 0, 0, 0.45);
+}
+
 .win11-taskbar {
-  background-color: rgba(24, 28, 38, 0.72);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--surface-taskbar);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .win11-icon-label {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55);
+}
+
+.fluent-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fluent-card-interactive:hover {
+  background-color: var(--surface-card-hover);
+  border-color: var(--border-active);
+}
+
+.fluent-pill {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.fluent-btn-primary {
+  background-color: var(--accent-fluent);
+  color: #ffffff;
+  border: 1px solid rgba(96, 205, 255, 0.25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 16px rgba(0, 120, 212, 0.22);
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fluent-btn-primary:hover {
+  background-color: var(--accent-fluent-hover);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 120, 212, 0.38);
+}
+
+.fluent-btn-secondary {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.fluent-btn-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 .glass-chrome {
@@ -95,13 +196,13 @@
 }
 
 .glass-window {
-  background-color: var(--surface-window);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-window-active);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--border-window);
   box-shadow:
     inset 0 1px 0 var(--highlight-top),
-    0 24px 60px rgba(0, 0, 0, 0.55);
+    0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {

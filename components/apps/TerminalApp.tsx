@@ -104,10 +104,7 @@ export function TerminalApp() {
     }
 
     if (cmd === "cd") {
-      if (!arg || arg === "~" || arg === "\\") {
-        setCwd("C:\\Users\\Sayantan");
-        append({ command: trimmed, output: "" });
-      } else if (arg === "..") {
+      if (!arg || arg === "~" || arg === "\\" || arg === "..") {
         setCwd("C:\\Users\\Sayantan");
         append({ command: trimmed, output: "" });
       } else if (arg.toLowerCase() === "projects") {
@@ -208,25 +205,25 @@ export function TerminalApp() {
   return (
     <div
       onClick={() => inputRef.current?.focus()}
-      className="flex h-full cursor-text flex-col bg-[#050a14] p-4 font-mono text-[13px] leading-relaxed text-[var(--text-primary)]"
+      className="flex h-full cursor-text flex-col bg-[rgba(11,14,21,0.9)] p-4 font-mono text-[13px] leading-relaxed text-[#f8fafc]"
     >
       <div className="flex-1 space-y-2.5 overflow-auto pr-1">
         {history.map((item) => (
           <div key={item.id}>
             {typeof item.command === "string" && (
               <p className="break-all">
-                <span className="text-[var(--accent-cyan)]">PS {cwd}&gt;</span>{" "}
-                <span>{item.command}</span>
+                <span className="text-[#60cdff]">PS {cwd}&gt;</span>{" "}
+                <span className="text-[#f8fafc]">{item.command}</span>
               </p>
             )}
             {item.output && (
               <pre
                 className={`mt-1 whitespace-pre-wrap break-words font-mono text-xs ${
                   item.tone === "error"
-                    ? "text-[var(--accent-rose)]"
+                    ? "text-[#fb7185]"
                     : item.tone === "accent"
-                      ? "text-[var(--accent-emerald)]"
-                      : "text-[var(--text-secondary)]"
+                      ? "text-[#34d399]"
+                      : "text-[#cbd5e1]"
                 }`}
               >
                 {item.output}
@@ -239,11 +236,9 @@ export function TerminalApp() {
 
       <form
         onSubmit={handleSubmit}
-        className="mt-2 flex shrink-0 items-center gap-2 border-t border-white/10 pt-2.5"
+        className="mt-2 flex shrink-0 items-center gap-2 border-t border-white/[0.08] pt-2.5"
       >
-        <span className="shrink-0 text-xs text-[var(--accent-cyan)]">
-          PS {cwd}&gt;
-        </span>
+        <span className="shrink-0 text-xs text-[#60cdff]">PS {cwd}&gt;</span>
         <input
           ref={inputRef}
           type="text"
@@ -252,7 +247,7 @@ export function TerminalApp() {
           placeholder="Type 'help' or 'open projects'..."
           autoComplete="off"
           spellCheck={false}
-          className="w-full bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+          className="w-full bg-transparent text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70"
         />
       </form>
     </div>

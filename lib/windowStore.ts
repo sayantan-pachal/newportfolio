@@ -29,6 +29,13 @@ export interface WindowSize {
   height: number;
 }
 
+export interface DesktopIconCell {
+  col: number;
+  row: number;
+}
+
+export type DesktopIconPositions = Record<AppId, DesktopIconCell>;
+
 export interface WindowState {
   id: AppId;
   isOpen: boolean;
@@ -47,6 +54,8 @@ export interface WindowManagerState {
   topZIndex: number;
   isStartMenuOpen: boolean;
   isRecentsOpen: boolean;
+  desktopIconPositions: DesktopIconPositions;
+  taskbarOrder: AppId[];
 }
 
 export interface WindowManagerContextValue extends WindowManagerState {
@@ -64,6 +73,13 @@ export interface WindowManagerContextValue extends WindowManagerState {
   closeStartMenu: () => void;
   toggleRecents: () => void;
   closeAllApps: () => void;
+  moveDesktopIcon: (
+    id: AppId,
+    target: DesktopIconCell,
+    bounds: { maxCols: number; maxRows: number }
+  ) => void;
+  reorderTaskbar: (nextOrder: AppId[]) => void;
+  resetDesktopLayout: () => void;
 }
 
 export const DEFAULT_WINDOW_SIZE: WindowSize = {
@@ -74,6 +90,119 @@ export const DEFAULT_WINDOW_SIZE: WindowSize = {
 export const WINDOW_CASCADE_OFFSET = 28;
 export const DESKTOP_TASKBAR_HEIGHT = 48;
 export const DESKTOP_HEADER_HEIGHT = 0;
+
+export const DESKTOP_GRID_PADDING = 16;
+export const DESKTOP_CELL_WIDTH = 88;
+export const DESKTOP_CELL_HEIGHT = 96;
+
+export const DESKTOP_LAYOUT_STORAGE_KEY = "sayantan_os_desktop_icons_v1";
+export const TASKBAR_ORDER_STORAGE_KEY = "sayantan_os_taskbar_order_v1";
+
+export const DEFAULT_TASKBAR_ORDER: AppId[] = OS_APPS.map((app) => app.id);
+
+export function getDefaultIconPositions(): DesktopIconPositions {
+  const positions = {} as DesktopIconPositions;
+  OS_APPS.forEach((app, index) => {
+    positions[app.id] = { col: 0, row: index };
+  });
+  return positions;
+}
+
+export function findNearestFreeCell(
+  target: DesktopIconCell,
+  iconId: AppId,
+  positions: DesktopIconPositions,
+  maxCols: number,
+  maxRows: number
+): DesktopIconCell {
+  const safeMaxCols = Math.max(1, maxCols);
+  const safeMaxRows = Math.max(1, maxRows);
+  const startCol = Math.min(Math.max(0, target.col), safeMaxCols - 1);
+  const startRow = Math.min(Math.max(0, target.row), safeMaxRows - 1);
+
+  const occupied = new Set<string>();
+  for (const [id, cell] of Object.entries(positions) as [AppId, DesktopIconCell][]) {
+    if (id === iconId) continue;
+    occupied.add(`${cell.col},${cell.row}`);
+  }
+
+  if (!occupied.has(`${startCol},${startRow}`)) {
+    return { col: startCol, row: startRow };
+  }
+
+  // BFS outward preferring closest cell (Windows-style nearest free slot)
+  const queue: DesktopIconCell[] = [{ col: startCol, row: startRow }];
+  const visited = new Set<string>([`${startCol},${startRow}`]);
+  const dirs = [
+    [0, 1],
+    [0, -1],
+    [1, 0],
+    [-1, 0],
+  ];
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const [dc, dr] of dirs) {
+      const nc = current.col + dc;
+      const nr = current.row + dr;
+      if (nc < 0 || nr < 0 || nc >= safeMaxCols || nr >= safeMaxRows) continue;
+      const key = `${nc},${nr}`;
+      if (visited.has(key)) continue;
+      if (!occupied.has(key)) {
+        return { col: nc, row: nr };
+      }
+      visited.add(key);
+      queue.push({ col: nc, row: nr });
+    }
+  }
+
+  return { col: startCol, row: startRow };
+}
+
+function sanitizeDesktopPositions(raw: unknown): DesktopIconPositions | null {
+  if (!raw || typeof raw !== "object") return null;
+  const defaults = getDefaultIconPositions();
+  const obj = raw as Record<string, unknown>;
+  const result = { ...defaults };
+
+  for (const app of OS_APPS) {
+    const entry = obj[app.id];
+    if (
+      entry &&
+      typeof entry === "object" &&
+      typeof (entry as DesktopIconCell).col === "number" &&
+      typeof (entry as DesktopIconCell).row === "number" &&
+      Number.isFinite((entry as DesktopIconCell).col) &&
+      Number.isFinite((entry as DesktopIconCell).row)
+    ) {
+      result[app.id] = {
+        col: Math.max(0, Math.round((entry as DesktopIconCell).col)),
+        row: Math.max(0, Math.round((entry as DesktopIconCell).row)),
+      };
+    }
+  }
+
+  return result;
+}
+
+function sanitizeTaskbarOrder(raw: unknown): AppId[] | null {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set<AppId>();
+  const order: AppId[] = [];
+  for (const item of raw) {
+    if (typeof item === "string" && isValidAppId(item) && !seen.has(item)) {
+      seen.add(item);
+      order.push(item);
+    }
+  }
+  // Ensure any missing registered app is appended cleanly
+  for (const id of DEFAULT_TASKBAR_ORDER) {
+    if (!seen.has(id)) {
+      order.push(id);
+    }
+  }
+  return order;
+}
 
 function parsePath(path: string): { appId: AppId | null; subPath: string } {
   const clean = path.replace(/^\/+|\/+$/g, "");
@@ -155,7 +284,20 @@ type Action =
   | { type: "CLOSE_START_MENU" }
   | { type: "TOGGLE_RECENTS" }
   | { type: "CLOSE_ALL_APPS" }
-  | { type: "SYNC_FROM_URL"; path: string };
+  | { type: "SYNC_FROM_URL"; path: string }
+  | {
+      type: "HYDRATE_LAYOUT";
+      desktopIconPositions?: DesktopIconPositions | null;
+      taskbarOrder?: AppId[] | null;
+    }
+  | {
+      type: "MOVE_DESKTOP_ICON";
+      id: AppId;
+      target: DesktopIconCell;
+      bounds: { maxCols: number; maxRows: number };
+    }
+  | { type: "REORDER_TASKBAR"; nextOrder: AppId[] }
+  | { type: "RESET_DESKTOP_LAYOUT" };
 
 function reducer(state: WindowManagerState, action: Action): WindowManagerState {
   switch (action.type) {
@@ -450,6 +592,51 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
       };
     }
 
+    case "HYDRATE_LAYOUT":
+      return {
+        ...state,
+        desktopIconPositions:
+          action.desktopIconPositions ?? state.desktopIconPositions,
+        taskbarOrder: action.taskbarOrder ?? state.taskbarOrder,
+      };
+
+    case "MOVE_DESKTOP_ICON": {
+      const resolved = findNearestFreeCell(
+        action.target,
+        action.id,
+        state.desktopIconPositions,
+        action.bounds.maxCols,
+        action.bounds.maxRows
+      );
+      const current = state.desktopIconPositions[action.id];
+      if (current.col === resolved.col && current.row === resolved.row) {
+        return state;
+      }
+      return {
+        ...state,
+        desktopIconPositions: {
+          ...state.desktopIconPositions,
+          [action.id]: resolved,
+        },
+      };
+    }
+
+    case "REORDER_TASKBAR": {
+      const sanitized = sanitizeTaskbarOrder(action.nextOrder);
+      if (!sanitized) return state;
+      return {
+        ...state,
+        taskbarOrder: sanitized,
+      };
+    }
+
+    case "RESET_DESKTOP_LAYOUT":
+      return {
+        ...state,
+        desktopIconPositions: getDefaultIconPositions(),
+        taskbarOrder: [...DEFAULT_TASKBAR_ORDER],
+      };
+
     default:
       return state;
   }
@@ -478,12 +665,80 @@ export function WindowManagerProvider({
         topZIndex: init.topZIndex,
         isStartMenuOpen: false,
         isRecentsOpen: false,
+        desktopIconPositions: getDefaultIconPositions(),
+        taskbarOrder: [...DEFAULT_TASKBAR_ORDER],
       };
     }
   );
 
   const isPopStateRef = useRef(false);
   const hasMountedRef = useRef(false);
+  const hasHydratedLayoutRef = useRef(false);
+  const skipNextPosPersistRef = useRef(false);
+  const skipNextOrderPersistRef = useRef(false);
+
+  // Hydrate persisted icon positions & taskbar order after mount (hydration-safe)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let savedPositions: DesktopIconPositions | null = null;
+    let savedOrder: AppId[] | null = null;
+
+    try {
+      const rawPos = window.localStorage.getItem(DESKTOP_LAYOUT_STORAGE_KEY);
+      if (rawPos) {
+        savedPositions = sanitizeDesktopPositions(JSON.parse(rawPos));
+      }
+      const rawOrder = window.localStorage.getItem(TASKBAR_ORDER_STORAGE_KEY);
+      if (rawOrder) {
+        savedOrder = sanitizeTaskbarOrder(JSON.parse(rawOrder));
+      }
+    } catch {
+      // Ignore corrupt storage entries
+    }
+
+    if (savedPositions || savedOrder) {
+      dispatch({
+        type: "HYDRATE_LAYOUT",
+        desktopIconPositions: savedPositions,
+        taskbarOrder: savedOrder,
+      });
+    }
+    hasHydratedLayoutRef.current = true;
+  }, []);
+
+  // Persist desktop icon positions when updated after hydration
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasHydratedLayoutRef.current) return;
+    if (skipNextPosPersistRef.current) {
+      skipNextPosPersistRef.current = false;
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        DESKTOP_LAYOUT_STORAGE_KEY,
+        JSON.stringify(state.desktopIconPositions)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [state.desktopIconPositions]);
+
+  // Persist taskbar order when updated after hydration
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasHydratedLayoutRef.current) return;
+    if (skipNextOrderPersistRef.current) {
+      skipNextOrderPersistRef.current = false;
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        TASKBAR_ORDER_STORAGE_KEY,
+        JSON.stringify(state.taskbarOrder)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [state.taskbarOrder]);
 
   // Sync URL cleanly whenever active app or its top routeStack entry changes
   useEffect(() => {
@@ -583,6 +838,35 @@ export function WindowManagerProvider({
     dispatch({ type: "CLOSE_ALL_APPS" });
   }, []);
 
+  const moveDesktopIcon = useCallback(
+    (
+      id: AppId,
+      target: DesktopIconCell,
+      bounds: { maxCols: number; maxRows: number }
+    ) => {
+      dispatch({ type: "MOVE_DESKTOP_ICON", id, target, bounds });
+    },
+    []
+  );
+
+  const reorderTaskbar = useCallback((nextOrder: AppId[]) => {
+    dispatch({ type: "REORDER_TASKBAR", nextOrder });
+  }, []);
+
+  const resetDesktopLayout = useCallback(() => {
+    skipNextPosPersistRef.current = true;
+    skipNextOrderPersistRef.current = true;
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(DESKTOP_LAYOUT_STORAGE_KEY);
+        window.localStorage.removeItem(TASKBAR_ORDER_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    dispatch({ type: "RESET_DESKTOP_LAYOUT" });
+  }, []);
+
   const value = useMemo<WindowManagerContextValue>(
     () => ({
       ...state,
@@ -600,6 +884,9 @@ export function WindowManagerProvider({
       closeStartMenu,
       toggleRecents,
       closeAllApps,
+      moveDesktopIcon,
+      reorderTaskbar,
+      resetDesktopLayout,
     }),
     [
       state,
@@ -617,6 +904,9 @@ export function WindowManagerProvider({
       closeStartMenu,
       toggleRecents,
       closeAllApps,
+      moveDesktopIcon,
+      reorderTaskbar,
+      resetDesktopLayout,
     ]
   );
 

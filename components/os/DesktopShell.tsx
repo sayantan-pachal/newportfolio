@@ -1,12 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { Taskbar } from "./Taskbar";
 import { AppIcon } from "./AppIcon";
 import { WindowFrame } from "@/components/window/WindowFrame";
 import { AppRenderer } from "@/components/apps/AppRenderer";
 import { OS_APPS, PORTFOLIO_PROFILE, type AppId } from "@/lib/portfolioData";
-import { useWindowManager } from "@/lib/windowStore";
+import {
+  DESKTOP_CELL_HEIGHT,
+  DESKTOP_CELL_WIDTH,
+  DESKTOP_GRID_PADDING,
+  findNearestFreeCell,
+  useWindowManager,
+  type DesktopIconCell,
+} from "@/lib/windowStore";
+
+interface DragState {
+  id: AppId;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  originPxX: number;
+  originPxY: number;
+  currentPxX: number;
+  currentPxY: number;
+  moved: boolean;
+  snapCell: DesktopIconCell;
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+}
+
+const DRAG_THRESHOLD_PX = 5;
+
+function cellToPx(cell: DesktopIconCell): { x: number; y: number } {
+  return {
+    x: DESKTOP_GRID_PADDING + cell.col * DESKTOP_CELL_WIDTH,
+    y: DESKTOP_GRID_PADDING + cell.row * DESKTOP_CELL_HEIGHT,
+  };
+}
+
+function pxToCell(
+  x: number,
+  y: number,
+  maxCols: number,
+  maxRows: number
+): DesktopIconCell {
+  const col = Math.round((x - DESKTOP_GRID_PADDING) / DESKTOP_CELL_WIDTH);
+  const row = Math.round((y - DESKTOP_GRID_PADDING) / DESKTOP_CELL_HEIGHT);
+  return {
+    col: Math.min(Math.max(0, col), Math.max(0, maxCols - 1)),
+    row: Math.min(Math.max(0, row), Math.max(0, maxRows - 1)),
+  };
+}
 
 function WindowsBloomBackdrop() {
   return (
@@ -14,86 +68,91 @@ function WindowsBloomBackdrop() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Layered folded-petal dark Bloom silhouette */}
+      {/* Luminous layered folded-petal Windows 11 Bloom silhouette */}
       <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
-        className="h-full w-full opacity-90"
+        className="h-full w-full"
       >
         <defs>
-          <radialGradient id="bloom-petal-1" cx="42%" cy="55%" r="55%">
-            <stop offset="0%" stopColor="#00a2ed" stopOpacity="0.62" />
-            <stop offset="48%" stopColor="#0067c0" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#060d1f" stopOpacity="0" />
+          <radialGradient id="bloom-petal-1" cx="40%" cy="54%" r="55%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.58" />
+            <stop offset="45%" stopColor="#0078d4" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="#071126" stopOpacity="0" />
           </radialGradient>
-          <radialGradient id="bloom-petal-2" cx="62%" cy="46%" r="52%">
+          <radialGradient id="bloom-petal-2" cx="62%" cy="44%" r="52%">
             <stop offset="0%" stopColor="#60cdff" stopOpacity="0.48" />
-            <stop offset="42%" stopColor="#1a45b0" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#060d1f" stopOpacity="0" />
+            <stop offset="40%" stopColor="#4f46e5" stopOpacity="0.46" />
+            <stop offset="100%" stopColor="#071126" stopOpacity="0" />
           </radialGradient>
-          <radialGradient id="bloom-petal-3" cx="50%" cy="62%" r="48%">
-            <stop offset="0%" stopColor="#3b1d75" stopOpacity="0.55" />
-            <stop offset="55%" stopColor="#1a45b0" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#060d1f" stopOpacity="0" />
+          <radialGradient id="bloom-petal-3" cx="52%" cy="66%" r="50%">
+            <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.4" />
+            <stop offset="50%" stopColor="#4f46e5" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#071126" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="bloom-ribbons" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#0067c0" stopOpacity="0.55" />
-            <stop offset="50%" stopColor="#00a2ed" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#60cdff" stopOpacity="0.2" />
+            <stop offset="0%" stopColor="#0078d4" stopOpacity="0.65" />
+            <stop offset="48%" stopColor="#38bdf8" stopOpacity="0.52" />
+            <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.3" />
           </linearGradient>
         </defs>
 
         <ellipse
-          cx="620"
+          cx="580"
           cy="495"
-          rx="420"
-          ry="240"
-          transform="rotate(-18 620 495)"
+          rx="460"
+          ry="270"
+          transform="rotate(-18 580 495)"
           fill="url(#bloom-petal-1)"
           className="win11-bloom-petal"
         />
         <ellipse
-          cx="820"
-          cy="430"
-          rx="390"
-          ry="230"
-          transform="rotate(14 820 430)"
+          cx="860"
+          cy="415"
+          rx="440"
+          ry="255"
+          transform="rotate(14 860 415)"
           fill="url(#bloom-petal-2)"
           className="win11-bloom-petal"
         />
         <ellipse
-          cx="720"
-          cy="560"
-          rx="360"
-          ry="210"
+          cx="730"
+          cy="600"
+          rx="420"
+          ry="230"
           fill="url(#bloom-petal-3)"
           className="win11-bloom-petal"
         />
 
-        {/* Crisp luminous center folded ribbon arcs */}
+        {/* Crisp luminous folded center petals */}
         <path
-          d="M420 560 C540 310, 770 290, 960 440 C830 410, 650 430, 520 620 Z"
+          d="M360 590 C510 295, 765 270, 995 435 C845 405, 650 435, 490 645 Z"
           fill="url(#bloom-ribbons)"
+          opacity="0.58"
+        />
+        <path
+          d="M445 620 C600 410, 825 405, 1065 545 C875 535, 695 570, 535 675 Z"
+          fill="#4f46e5"
           opacity="0.42"
         />
         <path
-          d="M470 595 C610 420, 810 420, 1020 545 C840 535, 680 560, 540 650 Z"
-          fill="#1a45b0"
-          opacity="0.38"
+          d="M620 275 C735 385, 810 515, 775 690 C880 560, 900 410, 770 255 Z"
+          fill="#38bdf8"
+          opacity="0.28"
         />
         <path
-          d="M640 300 C730 390, 790 500, 760 660 C845 550, 865 415, 760 280 Z"
-          fill="#00a2ed"
-          opacity="0.22"
+          d="M520 510 C610 385, 745 365, 885 430 C775 430, 665 465, 585 565 Z"
+          fill="#60cdff"
+          opacity="0.26"
         />
       </svg>
 
-      {/* Soft vignette for edge depth */}
+      {/* Gentle vignette so the Bloom stays vivid behind Mica windows */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 50% 48%, transparent 38%, rgba(4, 8, 18, 0.58) 100%)",
+            "radial-gradient(circle at 50% 48%, transparent 45%, rgba(5, 10, 24, 0.42) 100%)",
         }}
       />
     </div>
@@ -101,17 +160,215 @@ function WindowsBloomBackdrop() {
 }
 
 export function DesktopShell() {
-  const { isStartMenuOpen, openApp, closeStartMenu, goHome } =
-    useWindowManager();
+  const {
+    isStartMenuOpen,
+    desktopIconPositions,
+    openApp,
+    closeStartMenu,
+    goHome,
+    moveDesktopIcon,
+    resetDesktopLayout,
+  } = useWindowManager();
+
+  const mainRef = useRef<HTMLElement>(null);
+  const dragRef = useRef<DragState | null>(null);
   const [selectedIcon, setSelectedIcon] = useState<AppId | null>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [bounds, setBounds] = useState<{
+    width: number;
+    height: number;
+    maxCols: number;
+    maxRows: number;
+  }>({
+    width: 1280,
+    height: 720,
+    maxCols: 14,
+    maxRows: 7,
+  });
+
+  // Track desktop workspace dimensions to compute grid bounds & clamp icons
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const usableW = Math.max(
+        DESKTOP_CELL_WIDTH,
+        rect.width - DESKTOP_GRID_PADDING * 2
+      );
+      const usableH = Math.max(
+        DESKTOP_CELL_HEIGHT,
+        rect.height - DESKTOP_GRID_PADDING * 2
+      );
+      setBounds({
+        width: rect.width,
+        height: rect.height,
+        maxCols: Math.max(1, Math.floor(usableW / DESKTOP_CELL_WIDTH)),
+        maxRows: Math.max(1, Math.floor(usableH / DESKTOP_CELL_HEIGHT)),
+      });
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Dismiss context menu on Escape
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setContextMenu(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [contextMenu]);
+
+  const getClampedCell = (cell: DesktopIconCell): DesktopIconCell => ({
+    col: Math.min(Math.max(0, cell.col), Math.max(0, bounds.maxCols - 1)),
+    row: Math.min(Math.max(0, cell.row), Math.max(0, bounds.maxRows - 1)),
+  });
+
+  const handleIconPointerDown = (
+    e: PointerEvent<HTMLButtonElement>,
+    id: AppId
+  ) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    setContextMenu(null);
+    if (isStartMenuOpen) closeStartMenu();
+
+    const cell = getClampedCell(desktopIconPositions[id]);
+    const origin = cellToPx(cell);
+    const state: DragState = {
+      id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originPxX: origin.x,
+      originPxY: origin.y,
+      currentPxX: origin.x,
+      currentPxY: origin.y,
+      moved: false,
+      snapCell: cell,
+    };
+
+    dragRef.current = state;
+    setSelectedIcon(id);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleIconPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const active = dragRef.current;
+    if (!active || active.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - active.startX;
+    const dy = e.clientY - active.startY;
+    const moved = active.moved || Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX;
+    if (!moved) return;
+
+    const maxPxX = Math.max(
+      DESKTOP_GRID_PADDING,
+      bounds.width - DESKTOP_GRID_PADDING - DESKTOP_CELL_WIDTH
+    );
+    const maxPxY = Math.max(
+      DESKTOP_GRID_PADDING,
+      bounds.height - DESKTOP_GRID_PADDING - DESKTOP_CELL_HEIGHT
+    );
+
+    const nextX = Math.min(
+      Math.max(DESKTOP_GRID_PADDING, active.originPxX + dx),
+      maxPxX
+    );
+    const nextY = Math.min(
+      Math.max(DESKTOP_GRID_PADDING, active.originPxY + dy),
+      maxPxY
+    );
+
+    const rawCell = pxToCell(nextX, nextY, bounds.maxCols, bounds.maxRows);
+    const snapCell = findNearestFreeCell(
+      rawCell,
+      active.id,
+      desktopIconPositions,
+      bounds.maxCols,
+      bounds.maxRows
+    );
+
+    const updated: DragState = {
+      ...active,
+      currentPxX: nextX,
+      currentPxY: nextY,
+      moved: true,
+      snapCell,
+    };
+    dragRef.current = updated;
+    setDragState(updated);
+  };
+
+  const handleIconPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
+    const active = dragRef.current;
+    if (!active || active.pointerId !== e.pointerId) return;
+
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture already ended
+    }
+
+    dragRef.current = null;
+    setDragState(null);
+
+    if (active.moved) {
+      moveDesktopIcon(active.id, active.snapCell, {
+        maxCols: bounds.maxCols,
+        maxRows: bounds.maxRows,
+      });
+    } else {
+      openApp(active.id);
+    }
+  };
+
+  const handleIconPointerCancel = (e: PointerEvent<HTMLButtonElement>) => {
+    const active = dragRef.current;
+    if (!active || active.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setDragState(null);
+  };
+
+  const handleDesktopContextMenu = (e: MouseEvent<HTMLElement>) => {
+    // Only open context menu on empty desktop wallpaper (not inside windows, icons, or menus)
+    if (e.target !== e.currentTarget) return;
+    e.preventDefault();
+    if (isStartMenuOpen) closeStartMenu();
+
+    const menuW = 210;
+    const menuH = 132;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(
+      Math.max(8, e.clientX - rect.left),
+      Math.max(8, rect.width - menuW - 8)
+    );
+    const y = Math.min(
+      Math.max(8, e.clientY - rect.top),
+      Math.max(8, rect.height - menuH - 8)
+    );
+    setContextMenu({ x, y });
+  };
+
+  const ghostPx = dragState?.moved ? cellToPx(dragState.snapCell) : null;
 
   return (
     <div className="hidden h-full w-full flex-col md:flex">
       <main
-        className="relative flex-1 overflow-hidden p-4"
+        ref={mainRef}
+        className="relative flex-1 overflow-hidden"
+        onContextMenu={handleDesktopContextMenu}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             setSelectedIcon(null);
+            setContextMenu(null);
             if (isStartMenuOpen) closeStartMenu();
           }
         }}
@@ -119,31 +376,69 @@ export function DesktopShell() {
         {/* Authentic Windows 11 Dark Bloom wallpaper */}
         <WindowsBloomBackdrop />
 
-        {/* Left-pinned Windows 11 Desktop Shortcut Icons */}
+        {/* Snap-to-grid target ghost preview while dragging an icon */}
+        {dragState?.moved && ghostPx && (
+          <div
+            aria-hidden="true"
+            style={{
+              width: `${DESKTOP_CELL_WIDTH - 8}px`,
+              height: `${DESKTOP_CELL_HEIGHT - 8}px`,
+              transform: `translate3d(${ghostPx.x + 4}px, ${ghostPx.y + 4}px, 0)`,
+            }}
+            className="pointer-events-none absolute left-0 top-0 z-10 rounded-[6px] border border-dashed border-[#60cdff]/55 bg-[#60cdff]/10 transition-transform duration-75"
+          />
+        )}
+
+        {/* Freeform Snap-to-Grid Windows 11 Desktop Icons */}
         <div
-          className="relative z-10 inline-flex max-h-[calc(100dvh-80px)] flex-col flex-wrap content-start gap-2"
+          className="pointer-events-none absolute inset-0 z-10"
           aria-label="Desktop applications"
         >
           {OS_APPS.map((app) => {
             const isSelected = selectedIcon === app.id;
+            const isDraggingThis =
+              dragState?.id === app.id && dragState.moved;
+            const clamped = getClampedCell(desktopIconPositions[app.id]);
+            const restPx = cellToPx(clamped);
+            const renderX = isDraggingThis ? dragState.currentPxX : restPx.x;
+            const renderY = isDraggingThis ? dragState.currentPxY : restPx.y;
+
             return (
               <button
                 key={app.id}
                 type="button"
-                onClick={() => {
-                  setSelectedIcon(app.id);
-                  openApp(app.id);
+                data-desktop-icon={app.id}
+                onPointerDown={(e) => handleIconPointerDown(e, app.id)}
+                onPointerMove={handleIconPointerMove}
+                onPointerUp={handleIconPointerUp}
+                onPointerCancel={handleIconPointerCancel}
+                onClick={(e) => {
+                  // Keyboard activation (Enter/Space); pointer clicks are handled in onPointerUp
+                  if (e.detail === 0) {
+                    setSelectedIcon(app.id);
+                    openApp(app.id);
+                  }
                 }}
-                className={`group flex w-[84px] flex-col items-center gap-1.5 rounded-[4px] border px-2 py-2.5 text-center transition-colors focus-visible:outline-none ${
-                  isSelected
-                    ? "border-white/[0.18] bg-white/[0.12]"
-                    : "border-transparent hover:border-white/[0.12] hover:bg-white/[0.08]"
+                style={{
+                  width: `${DESKTOP_CELL_WIDTH - 8}px`,
+                  transform: `translate3d(${renderX + 4}px, ${renderY + 4}px, 0)${
+                    isDraggingThis ? " scale(1.06)" : ""
+                  }`,
+                }}
+                className={`pointer-events-auto group absolute left-0 top-0 flex touch-none select-none flex-col items-center gap-1 rounded-[4px] border px-2 py-1.5 text-center focus-visible:outline-none ${
+                  isDraggingThis
+                    ? "z-30 cursor-grabbing border-[#60cdff]/45 bg-white/[0.14] opacity-85 shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
+                    : `cursor-default transition-[transform,background-color,border-color] duration-150 ${
+                        isSelected
+                          ? "border-white/[0.18] bg-white/[0.10]"
+                          : "border-transparent hover:border-white/[0.14] hover:bg-white/[0.08]"
+                      }`
                 }`}
               >
-                <span className="flex h-10 w-10 items-center justify-center drop-shadow-[0_3px_8px_rgba(0,0,0,0.55)] transition-transform group-active:scale-95">
+                <span className="pointer-events-none flex h-10 w-10 items-center justify-center drop-shadow-[0_3px_8px_rgba(0,0,0,0.55)]">
                   <AppIcon id={app.id} className="h-9 w-9" />
                 </span>
-                <span className="win11-icon-label text-[12px] font-normal leading-tight text-white">
+                <span className="pointer-events-none win11-icon-label text-[12px] font-normal leading-tight text-white">
                   {app.name}
                 </span>
               </button>
@@ -164,12 +459,75 @@ export function DesktopShell() {
           </WindowFrame>
         ))}
 
+        {/* Desktop Right-Click Context Menu */}
+        {contextMenu && (
+          <div
+            role="menu"
+            aria-label="Desktop options"
+            style={{
+              left: `${contextMenu.x}px`,
+              top: `${contextMenu.y}px`,
+            }}
+            className="win11-mica-window absolute z-[65] w-[210px] overflow-hidden rounded-[8px] p-1.5 text-xs text-[#f8fafc]"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                resetDesktopLayout();
+                setSelectedIcon(null);
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-[5px] px-3 py-2 text-left transition-colors hover:bg-white/[0.1]"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className="h-3.5 w-3.5 shrink-0 fill-none stroke-[#60cdff]"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9" />
+                <polyline points="2.5 4.5 2.5 8 6 8" />
+              </svg>
+              <span>Reset icon layout</span>
+            </button>
+
+            <div className="my-1 h-px bg-white/[0.08]" />
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                goHome();
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-[5px] px-3 py-2 text-left text-[#cbd5e1] transition-colors hover:bg-white/[0.1] hover:text-white"
+            >
+              <span>Show desktop</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                openApp("terminal");
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-[5px] px-3 py-2 text-left text-[#cbd5e1] transition-colors hover:bg-white/[0.1] hover:text-white"
+            >
+              <span>Open in Terminal</span>
+            </button>
+          </div>
+        )}
+
         {/* Windows 11 Start Menu Popup */}
         {isStartMenuOpen && (
           <div
             role="dialog"
             aria-label="Start Menu"
-            className="absolute bottom-3 left-1/2 z-[60] w-[460px] -translate-x-1/2 overflow-hidden rounded-[10px] border border-white/[0.12] bg-[rgba(28,32,42,0.86)] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-[28px]"
+            className="win11-mica-window absolute bottom-3 left-1/2 z-[60] w-[460px] -translate-x-1/2 overflow-hidden rounded-[10px] p-5"
           >
             <div className="mb-4 flex items-center gap-2 rounded-full border border-white/[0.1] bg-[rgba(15,19,28,0.7)] px-3.5 py-2 text-xs text-white/60">
               <svg
@@ -185,7 +543,9 @@ export function DesktopShell() {
             </div>
 
             <div className="mb-2.5 flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-white/90">Pinned</span>
+              <span className="text-xs font-semibold text-white/90">
+                Pinned
+              </span>
               <button
                 type="button"
                 onClick={goHome}

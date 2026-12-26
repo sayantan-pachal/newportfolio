@@ -25,47 +25,47 @@ export function ProjectsApp() {
 
   if (selectedProject) {
     return (
-      <div className="mx-auto flex h-full max-w-3xl flex-col gap-5 p-5 text-[var(--text-primary)]">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+      <div className="mx-auto flex h-full max-w-3xl flex-col gap-5 p-6 text-[#f8fafc]">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
           <button
             type="button"
             onClick={handleBack}
-            className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-white/10 hover:text-white"
+            className="fluent-btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium"
           >
             ← Back to Projects
           </button>
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono text-[11px] text-[#94a3b8]">
             /projects/{selectedProject.slug}
           </span>
         </div>
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-[var(--border-active)] bg-[var(--accent-indigo)]/20 px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-sky)]">
+            <span className="rounded-full border border-[#60cdff]/35 bg-[#60cdff]/12 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#60cdff]">
               {selectedProject.category}
             </span>
             {selectedProject.code && (
-              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[11px] text-[var(--accent-cyan)]">
+              <span className="fluent-pill rounded-full px-2.5 py-0.5 font-mono">
                 {selectedProject.code}
               </span>
             )}
           </div>
-          <h1 className="mt-2.5 text-2xl font-bold tracking-tight">
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#f8fafc]">
             {selectedProject.title}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-sm leading-relaxed text-[#cbd5e1]">
             {selectedProject.summary}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-white/[0.02] p-4">
-          <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="fluent-card rounded-xl p-5">
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#60cdff]">
             Highlights & Architecture
           </h2>
-          <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
+          <ul className="space-y-2.5 text-sm leading-relaxed text-[#cbd5e1]">
             {selectedProject.details.map((line) => (
               <li key={line} className="flex gap-2.5">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-cyan)]" />
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#60cdff]" />
                 <span>{line}</span>
               </li>
             ))}
@@ -73,28 +73,25 @@ export function ProjectsApp() {
         </div>
 
         <div>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
             Tech Stack
           </h2>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {selectedProject.stack.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-[var(--text-primary)]"
-              >
+              <span key={tech} className="fluent-pill rounded-md px-2.5 py-1">
                 {tech}
               </span>
             ))}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2.5 pt-1">
+        <div className="flex flex-wrap gap-2.5 pb-4 pt-1">
           {selectedProject.liveUrl && (
             <a
               href={selectedProject.liveUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg border border-[var(--border-active)] bg-[var(--accent-cyan)]/15 px-4 py-2 text-xs font-medium text-[var(--accent-cyan)] transition-colors hover:bg-[var(--accent-cyan)]/25"
+              className="fluent-btn-primary rounded-lg px-4 py-2 text-xs font-semibold"
             >
               Visit Live App ↗
             </a>
@@ -104,7 +101,7 @@ export function ProjectsApp() {
               href={selectedProject.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-white/10"
+              className="fluent-btn-secondary rounded-lg px-4 py-2 text-xs font-medium"
             >
               View Source Repo ↗
             </a>
@@ -120,12 +117,14 @@ export function ProjectsApp() {
       : PROJECTS.filter((p) => p.category === category);
 
   return (
-    <div className="flex h-full flex-col gap-4 p-5 text-[var(--text-primary)]">
+    <div className="flex h-full flex-col gap-5 p-6 text-[#f8fafc]">
       {/* Explorer Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
-          <h1 className="text-base font-semibold">Projects Explorer</h1>
-          <p className="text-xs text-[var(--text-muted)]">
+          <h1 className="text-[17px] font-semibold tracking-tight text-[#f8fafc]">
+            Projects Explorer
+          </h1>
+          <p className="mt-0.5 text-xs text-[#94a3b8]">
             {filtered.length} featured project{filtered.length === 1 ? "" : "s"}
           </p>
         </div>
@@ -136,10 +135,10 @@ export function ProjectsApp() {
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-all ${
                 category === cat
-                  ? "border-[var(--border-active)] bg-[var(--accent-sky)]/20 text-[var(--accent-sky)]"
-                  : "border-white/10 bg-white/5 text-[var(--text-secondary)] hover:bg-white/10 hover:text-white"
+                  ? "border-transparent bg-[#0078d4] text-white shadow-[0_0_16px_rgba(0,120,212,0.35)]"
+                  : "border-white/[0.12] bg-white/[0.05] text-[#cbd5e1] hover:bg-white/[0.1] hover:text-white"
               }`}
             >
               {cat}
@@ -149,53 +148,53 @@ export function ProjectsApp() {
       </div>
 
       {/* Cards Grid */}
-      <div className="grid grid-cols-1 gap-3.5 pb-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
         {filtered.map((project) => (
           <article
             key={project.slug}
-            className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] p-4 transition-colors hover:border-[var(--border-active)] hover:bg-white/[0.05]"
+            className="fluent-card fluent-card-interactive flex flex-col justify-between rounded-xl p-5"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-indigo)]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#60cdff]">
                   {project.category}
                 </span>
                 {project.code && (
-                  <span className="font-mono text-[10px] text-[var(--accent-cyan)]">
+                  <span className="rounded-md border border-[#60cdff]/25 bg-[#60cdff]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#7dd3fc]">
                     {project.code}
                   </span>
                 )}
               </div>
 
-              <h2 className="mt-1.5 text-base font-semibold text-[var(--text-primary)]">
+              <h2 className="mt-2 text-[17px] font-semibold tracking-tight text-[#f8fafc]">
                 {project.title}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#cbd5e1]">
                 {project.summary}
               </p>
 
-              <div className="mt-3 flex flex-wrap gap-1">
+              <div className="mt-3.5 flex flex-wrap gap-1.5">
                 {project.stack.slice(0, 4).map((tech) => (
                   <span
                     key={tech}
-                    className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]"
+                    className="fluent-pill rounded-md px-2 py-0.5"
                   >
                     {tech}
                   </span>
                 ))}
                 {project.stack.length > 4 && (
-                  <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                  <span className="fluent-pill rounded-md px-2 py-0.5 text-[#cbd5e1]">
                     +{project.stack.length - 4}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/5 pt-3 text-[11px]">
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3.5 text-xs">
               <button
                 type="button"
                 onClick={() => pushRoute("projects", project.slug)}
-                className="rounded-md border border-[var(--border-active)] bg-[var(--accent-cyan)]/10 px-2.5 py-1 font-medium text-[var(--accent-cyan)] hover:bg-[var(--accent-cyan)]/20"
+                className="fluent-btn-primary rounded-lg px-3 py-1.5 text-[11px] font-semibold"
               >
                 Inspect Details →
               </button>
@@ -204,7 +203,7 @@ export function ProjectsApp() {
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[var(--text-secondary)] hover:text-white"
+                  className="fluent-btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-medium"
                 >
                   Live ↗
                 </a>
@@ -214,7 +213,7 @@ export function ProjectsApp() {
                   href={project.githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[var(--text-secondary)] hover:text-white"
+                  className="fluent-btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-medium"
                 >
                   Repo ↗
                 </a>
