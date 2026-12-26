@@ -102,19 +102,19 @@ export function GitHubApp() {
   const showingDetailOnMobile = Boolean(selectedSlug);
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
+    <div className="flex h-full flex-col bg-[var(--os-surface-content)] text-[var(--os-text-primary)] md:flex-row">
       {/* Sidebar / Mobile List */}
       <aside
-        className={`w-full shrink-0 flex-col border-r border-white/[0.08] bg-[rgba(14,17,24,0.62)] md:flex md:w-72 ${
+        className={`w-full shrink-0 flex-col border-r border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] md:flex md:w-72 ${
           showingDetailOnMobile ? "hidden" : "flex"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[var(--os-border-subtle)] px-4 py-3">
           <div>
-            <p className="text-xs font-semibold text-[#f8fafc]">
+            <p className="text-xs font-semibold text-[var(--os-text-primary)]">
               @{PORTFOLIO_PROFILE.githubUsername}
             </p>
-            <p className="text-[11px] text-[#94a3b8]">
+            <p className="text-[11px] text-[var(--os-text-muted)]">
               {repos.length} repositories ·{" "}
               {source === "live"
                 ? "Live GitHub"
@@ -133,7 +133,7 @@ export function GitHubApp() {
           </a>
         </div>
 
-        <ul className="flex-1 divide-y divide-white/[0.06] overflow-auto">
+        <ul className="flex-1 divide-y divide-[var(--os-border-subtle)] overflow-auto">
           {repos.map((repo) => {
             const isSelected = activeRepo?.id === repo.id;
             return (
@@ -143,19 +143,19 @@ export function GitHubApp() {
                   onClick={() => pushRoute("github", repo.name)}
                   className={`w-full border-l-2 px-4 py-3 text-left transition-colors ${
                     isSelected
-                      ? "border-l-[#60cdff] bg-[#0078d4]/18 text-[#f8fafc]"
-                      : "border-l-transparent hover:bg-white/[0.05]"
+                      ? "border-l-[var(--os-accent)] bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
+                      : "border-l-transparent hover:bg-[var(--os-hover)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13px] font-semibold text-[#60cdff]">
+                    <span className="truncate text-[13px] font-semibold text-[var(--os-accent)]">
                       {repo.name}
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-[#fbbf24]">
+                    <span className="shrink-0 font-mono text-[11px] text-[#d97706] dark:text-[#fbbf24]">
                       ★ {repo.stargazers_count}
                     </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-[#cbd5e1]">
+                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-[var(--os-text-secondary)]">
                     {repo.description}
                   </p>
                   <span className="fluent-pill mt-2 inline-block rounded px-1.5 py-0.5 text-[10px]">
@@ -186,15 +186,15 @@ export function GitHubApp() {
 
         {activeRepo && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--os-border-subtle)] pb-4">
               <div>
-                <p className="font-mono text-[11px] text-[#94a3b8]">
+                <p className="font-mono text-[11px] text-[var(--os-text-muted)]">
                   {activeRepo.full_name}
                 </p>
-                <h2 className="mt-0.5 text-xl font-semibold text-[#f8fafc]">
+                <h2 className="mt-0.5 text-xl font-semibold text-[var(--os-text-primary)]">
                   {activeRepo.name}
                 </h2>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-[#cbd5e1]">
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--os-text-secondary)]">
                   {activeRepo.description}
                 </p>
               </div>
@@ -224,7 +224,7 @@ export function GitHubApp() {
               <span className="fluent-pill rounded-full px-2.5 py-1">
                 Language: {activeRepo.language}
               </span>
-              <span className="fluent-pill rounded-full px-2.5 py-1 text-[#fde68a]">
+              <span className="fluent-pill rounded-full px-2.5 py-1">
                 ★ {activeRepo.stargazers_count} stars
               </span>
               <span className="fluent-pill rounded-full px-2.5 py-1">
@@ -237,7 +237,7 @@ export function GitHubApp() {
                 {activeRepo.topics.map((topic) => (
                   <span
                     key={topic}
-                    className="rounded-md border border-[#60cdff]/25 bg-[#60cdff]/10 px-2 py-0.5 text-[11px] font-medium text-[#7dd3fc]"
+                    className="rounded-md border border-[var(--os-accent)]/30 bg-[var(--os-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--os-text-primary)]"
                   >
                     #{topic}
                   </span>
@@ -246,10 +246,10 @@ export function GitHubApp() {
             )}
 
             <div className="fluent-card rounded-xl p-5">
-              <p className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#60cdff]">
+              <p className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--os-accent)]">
                 README.md preview
               </p>
-              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#cbd5e1]">
+              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[var(--os-text-secondary)]">
                 {activeRepo.readme}
               </pre>
             </div>

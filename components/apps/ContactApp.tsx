@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PORTFOLIO_PROFILE } from "@/lib/portfolioData";
+import { PORTFOLIO_PROFILE, SOCIALS } from "@/lib/portfolioData";
 
 export function ContactApp() {
   const [name, setName] = useState("");
@@ -39,14 +39,12 @@ export function ContactApp() {
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col gap-5 p-6 text-[#f8fafc]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
+    <div className="mx-auto flex h-full max-w-3xl flex-col gap-5 p-6 text-[var(--os-text-primary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--os-border-subtle)] pb-3.5">
         <div>
-          <h1 className="text-[17px] font-semibold text-[#f8fafc]">
-            Mail / Contact
-          </h1>
-          <p className="text-xs text-[#cbd5e1]">
-            Send a message or copy a direct link below.
+          <h1 className="text-[17px] font-semibold">Mail / Contact</h1>
+          <p className="text-xs text-[var(--os-text-secondary)]">
+            {PORTFOLIO_PROFILE.availability} · {PORTFOLIO_PROFILE.location}
           </p>
         </div>
 
@@ -61,51 +59,41 @@ export function ContactApp() {
         </button>
       </div>
 
-      {/* Quick Social Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <a
-          href={PORTFOLIO_PROFILE.githubUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="fluent-card fluent-card-interactive rounded-xl p-3.5 text-xs"
-        >
-          <p className="text-[11px] font-medium text-[#94a3b8]">GitHub</p>
-          <p className="mt-0.5 font-semibold text-[#f8fafc]">
-            @{PORTFOLIO_PROFILE.githubUsername} ↗
-          </p>
-        </a>
-        <a
-          href={PORTFOLIO_PROFILE.linkedinUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="fluent-card fluent-card-interactive rounded-xl p-3.5 text-xs"
-        >
-          <p className="text-[11px] font-medium text-[#94a3b8]">LinkedIn</p>
-          <p className="mt-0.5 font-semibold text-[#f8fafc]">
-            {PORTFOLIO_PROFILE.linkedinUsername} ↗
-          </p>
-        </a>
-        <button
-          type="button"
-          onClick={() => handleCopy("url", PORTFOLIO_PROFILE.url)}
-          className="fluent-card fluent-card-interactive rounded-xl p-3.5 text-left text-xs"
-        >
-          <p className="text-[11px] font-medium text-[#94a3b8]">Portfolio URL</p>
-          <p className="mt-0.5 font-semibold text-[#60cdff]">
-            {copied === "url" ? "Copied link!" : "sayantanpachal.me"}
-          </p>
-        </button>
+      {/* Real Social Links Grid */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {SOCIALS.map((s) => (
+          <a
+            key={s.id}
+            href={s.url}
+            target="_blank"
+            rel="noreferrer"
+            className="fluent-card fluent-card-interactive rounded-xl p-3 text-xs"
+          >
+            <p className="text-[10px] font-medium text-[var(--os-text-muted)]">
+              {s.social}
+            </p>
+            <p className="mt-0.5 truncate font-semibold text-[var(--os-text-primary)]">
+              {s.username} ↗
+            </p>
+          </a>
+        ))}
       </div>
 
       {/* Mail Composer */}
       {sent ? (
         <div className="rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 p-5 text-sm">
-          <p className="font-semibold text-[#34d399]">
-            Message validated and queued!
+          <p className="font-semibold text-[#059669] dark:text-[#34d399]">
+            Message validated!
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#cbd5e1]">
-            Thanks, {name}. Connect this form to your preferred email API route
-            (e.g. Resend / EmailJS) when deploying to deliver live emails.
+          <p className="mt-1 text-xs leading-relaxed text-[var(--os-text-secondary)]">
+            Thanks, {name}. You can also email me directly at{" "}
+            <a
+              href={`mailto:${PORTFOLIO_PROFILE.email}`}
+              className="font-medium text-[var(--os-accent)] underline"
+            >
+              {PORTFOLIO_PROFILE.email}
+            </a>
+            .
           </p>
           <button
             type="button"
@@ -124,14 +112,14 @@ export function ContactApp() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3.5 pb-4">
           {error && (
-            <p className="rounded-lg border border-[#f43f5e]/40 bg-[#f43f5e]/12 px-3 py-2 text-xs text-[#fda4af]">
+            <p className="rounded-lg border border-[#f43f5e]/40 bg-[#f43f5e]/12 px-3 py-2 text-xs text-[#be123c] dark:text-[#fda4af]">
               {error}
             </p>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block text-xs">
-              <span className="mb-1.5 block font-medium text-[#cbd5e1]">
+              <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
                 Name
               </span>
               <input
@@ -139,11 +127,11 @@ export function ContactApp() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full rounded-lg border border-white/[0.12] bg-[rgba(12,15,22,0.85)] px-3 py-2 text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70 focus:border-[#60cdff]"
+                className="fluent-input w-full rounded-lg px-3 py-2 text-xs"
               />
             </label>
             <label className="block text-xs">
-              <span className="mb-1.5 block font-medium text-[#cbd5e1]">
+              <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
                 Email
               </span>
               <input
@@ -151,26 +139,26 @@ export function ContactApp() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-lg border border-white/[0.12] bg-[rgba(12,15,22,0.85)] px-3 py-2 text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70 focus:border-[#60cdff]"
+                className="fluent-input w-full rounded-lg px-3 py-2 text-xs"
               />
             </label>
           </div>
 
           <label className="block text-xs">
-            <span className="mb-1.5 block font-medium text-[#cbd5e1]">
+            <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
               Subject (optional)
             </span>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Project collaboration, internship, or hello"
-              className="w-full rounded-lg border border-white/[0.12] bg-[rgba(12,15,22,0.85)] px-3 py-2 text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70 focus:border-[#60cdff]"
+              placeholder="Internship, collaboration, or question"
+              className="fluent-input w-full rounded-lg px-3 py-2 text-xs"
             />
           </label>
 
           <label className="block text-xs">
-            <span className="mb-1.5 block font-medium text-[#cbd5e1]">
+            <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
               Message
             </span>
             <textarea
@@ -178,11 +166,17 @@ export function ContactApp() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Write your message here..."
-              className="w-full resize-none rounded-lg border border-white/[0.12] bg-[rgba(12,15,22,0.85)] px-3 py-2 text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70 focus:border-[#60cdff]"
+              className="fluent-input w-full resize-none rounded-lg px-3 py-2 text-xs"
             />
           </label>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <a
+              href={`mailto:${PORTFOLIO_PROFILE.email}`}
+              className="text-xs text-[var(--os-text-muted)] hover:text-[var(--os-accent)]"
+            >
+              Or open your default mail app ↗
+            </a>
             <button
               type="submit"
               className="fluent-btn-primary rounded-lg px-4 py-2 text-xs font-semibold"

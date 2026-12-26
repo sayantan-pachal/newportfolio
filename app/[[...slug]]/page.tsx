@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OSShell } from "@/components/os/OSShell";
 import {
+  getDocumentById,
   getStaticRouteSlugs,
   OS_APPS,
   PORTFOLIO_PROFILE,
@@ -37,26 +38,67 @@ export async function generateMetadata({
     };
   }
 
-  if (slug[0] === "projects" && slug[1]) {
+  const head = slug[0].toLowerCase();
+
+  if (head === "resume") {
+    return {
+      title: "Resume",
+      description: `Resume of ${PORTFOLIO_PROFILE.name} — opened inside Adobe Acrobat Reader on SayantanOS.`,
+      openGraph: {
+        title: `Resume | ${PORTFOLIO_PROFILE.name}`,
+        description: `View or download ${PORTFOLIO_PROFILE.name}'s resume PDF.`,
+        images: [{ url: "/api/og?app=resume", width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        images: ["/api/og?app=resume"],
+      },
+    };
+  }
+
+  if ((head === "reader" || head === "documents") && slug[1]) {
+    const doc = getDocumentById(slug[1]);
+    if (doc) {
+      const ogUrl = `/api/og?doc=${encodeURIComponent(doc.id)}`;
+      return {
+        title: doc.title,
+        description:
+          doc.description ??
+          `${doc.title} — opened inside Adobe Acrobat Reader on SayantanOS.`,
+        openGraph: {
+          title: `${doc.title} | ${PORTFOLIO_PROFILE.name}`,
+          description: doc.description ?? doc.title,
+          images: [{ url: ogUrl, width: 1200, height: 630 }],
+        },
+        twitter: {
+          card: "summary_large_image",
+          images: [ogUrl],
+        },
+      };
+    }
+  }
+
+  if (head === "projects" && slug[1]) {
     const project = PROJECTS.find((item) => item.slug === slug[1]);
     if (project) {
+      const ogUrl = `/api/og?project=${encodeURIComponent(project.slug)}`;
       return {
         title: project.title,
         description: project.summary,
         openGraph: {
           title: `${project.title} | ${PORTFOLIO_PROFILE.name}`,
           description: project.summary,
-          images: [{ url: "/api/og?app=projects", width: 1200, height: 630 }],
+          images: [{ url: ogUrl, width: 1200, height: 630 }],
         },
         twitter: {
           card: "summary_large_image",
-          images: ["/api/og?app=projects"],
+          images: [ogUrl],
         },
       };
     }
   }
 
-  const app = OS_APPS.find((item) => item.id === slug[0]);
+  const app = OS_APPS.find((item) => item.id === head);
   if (app) {
     const ogUrl = `/api/og?app=${encodeURIComponent(app.id)}`;
     return {

@@ -1,3 +1,4 @@
+import { SettingsProvider } from "@/lib/settingsStore";
 import { WindowManagerProvider } from "@/lib/windowStore";
 import { DesktopShell } from "./DesktopShell";
 import { AndroidShell } from "./AndroidShell";
@@ -8,11 +9,13 @@ interface OSShellProps {
 
 export function OSShell({ initialPath = "/" }: OSShellProps) {
   return (
-    <WindowManagerProvider initialPath={initialPath}>
-      <div className="os-wallpaper relative h-dvh w-screen overflow-hidden text-[var(--text-primary)]">
-        <DesktopShell />
-        <AndroidShell />
-      </div>
-    </WindowManagerProvider>
+    <SettingsProvider>
+      <WindowManagerProvider initialPath={initialPath}>
+        <div className="os-wallpaper relative h-dvh w-screen overflow-hidden text-[var(--os-text-primary)]">
+          <DesktopShell />
+          <AndroidShell />
+        </div>
+      </WindowManagerProvider>
+    </SettingsProvider>
   );
 }

@@ -2,9 +2,14 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  BADGES,
+  CERTIFICATIONS,
+  DOCUMENTS,
+  getDocumentById,
   isValidAppId,
   PORTFOLIO_PROFILE,
   PROJECTS,
+  RESUME_DOC_ID,
   VFS_FILES,
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
@@ -35,12 +40,12 @@ const INITIAL_HISTORY: TerminalEntry[] = [
   {
     id: 1,
     tone: "accent",
-    output: `${PORTFOLIO_PROFILE.osName} PowerShell v1.0\nCopyright (C) ${PORTFOLIO_PROFILE.name}. All rights reserved.\nType 'help' for available commands.`,
+    output: `${PORTFOLIO_PROFILE.osName} PowerShell ${PORTFOLIO_PROFILE.osBuild}\nType 'help' for available commands. Try 'open resume', 'certs', or 'ls documents'.`,
   },
 ];
 
 export function TerminalApp() {
-  const { openApp } = useWindowManager();
+  const { openApp, openDocument } = useWindowManager();
   const [cwd, setCwd] = useState("C:\\Users\\Sayantan");
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<TerminalEntry[]>(INITIAL_HISTORY);
@@ -67,6 +72,7 @@ export function TerminalApp() {
     const parts = trimmed.split(/\s+/);
     const cmd = parts[0].toLowerCase();
     const arg = parts.slice(1).join(" ");
+    const argLower = arg.toLowerCase().trim();
 
     if (cmd === "clear" || cmd === "cls") {
       setHistory([]);
@@ -79,69 +85,96 @@ export function TerminalApp() {
         tone: "accent",
         output: [
           "Available commands:",
-          "  help                Show this help menu",
-          "  dir | ls            List files in the virtual directory",
-          "  cd <dir>            Change directory (~, .., projects)",
-          "  cat | type <file>   Display contents of a virtual file",
-          "  whoami              Show profile summary",
-          "  skills              List programming languages & frameworks",
-          "  projects            List featured projects",
-          "  open | start <app>  Launch OS app (about, resume, projects, github, contact)",
-          "  clear | cls         Clear terminal screen",
+          "  help                   Show this help menu",
+          "  whoami | about         Show profile summary",
+          "  education              Show education timeline",
+          "  skills                 List languages, frameworks, and tools",
+          "  projects               List all projects",
+          "  certs | certifications List certifications & PDF IDs",
+          "  badges                 List Credly digital badges",
+          "  contact                Show email and social links",
+          "  dir | ls [folder]      List files (try: ls documents, ls certifications)",
+          "  cat | type <file>      Print a virtual file (e.g. cat about.txt)",
+          "  open | start <target>  Open app or PDF (resume, reader, <doc-id>, projects, ...)",
+          "  clear | cls            Clear terminal output",
         ].join("\n"),
       });
       return;
     }
 
     if (cmd === "dir" || cmd === "ls") {
+      if (argLower === "documents" || argLower === "pdfs") {
+        append({
+          command: trimmed,
+          output: DOCUMENTS.map(
+            (d) => `  -a----  ${d.sizeLabel?.padStart(6, " ")}  ${d.fileName}  [${d.id}]`
+          ).join("\n"),
+        });
+        return;
+      }
+      if (argLower === "certifications" || argLower === "certs") {
+        append({
+          command: trimmed,
+          output: CERTIFICATIONS.map(
+            (c) => `  -a----  ${c.shortName}  [${c.documentId ?? "no-pdf"}]`
+          ).join("\n"),
+        });
+        return;
+      }
       append({
         command: trimmed,
-        output: Object.keys(VFS_FILES)
-          .map((file) => `  -a----   ${file}`)
-          .join("\n"),
+        output: [
+          "  d-----  documents/",
+          "  d-----  certifications/",
+          ...Object.keys(VFS_FILES).map((file) => `  -a----  ${file}`),
+        ].join("\n"),
       });
       return;
     }
 
     if (cmd === "cd") {
-      if (!arg || arg === "~" || arg === "\\" || arg === "..") {
+      if (!argLower || argLower === "~" || argLower === "\\" || argLower === "..") {
         setCwd("C:\\Users\\Sayantan");
         append({ command: trimmed, output: "" });
-      } else if (arg.toLowerCase() === "projects") {
-        setCwd("C:\\Users\\Sayantan\\projects");
+      } else if (["projects", "documents", "certifications"].includes(argLower)) {
+        setCwd(`C:\\Users\\Sayantan\\${argLower}`);
         append({ command: trimmed, output: "" });
       } else {
         append({
           command: trimmed,
           tone: "error",
-          output: `cd: Cannot find path '${arg}' because it does not exist.`,
+          output: `cd: Cannot find path '${arg}'.`,
         });
       }
       return;
     }
 
     if (cmd === "cat" || cmd === "type") {
-      const target = arg.toLowerCase();
-      if (!target) {
+      if (!argLower) {
         append({
           command: trimmed,
           tone: "error",
-          output: `Usage: ${cmd} <filename>  (try: ${cmd} about.txt)`,
+          output: `Usage: ${cmd} <filename> (try: ${cmd} about.txt)`,
         });
-      } else if (target in VFS_FILES) {
-        append({ command: trimmed, output: VFS_FILES[target] });
+      } else if (argLower in VFS_FILES) {
+        append({ command: trimmed, output: VFS_FILES[argLower] });
       } else {
         append({
           command: trimmed,
           tone: "error",
-          output: `${cmd}: '${arg}' not found. Run 'ls' to list available files.`,
+          output: `${cmd}: '${arg}' not found. Run 'ls' to list files.`,
         });
       }
       return;
     }
 
-    if (cmd === "whoami") {
+    if (cmd === "whoami" || cmd === "about") {
       append({ command: trimmed, output: VFS_FILES["about.txt"] });
+      return;
+    }
+
+    if (cmd === "education") {
+      append({ command: trimmed, output: VFS_FILES["education.md"] });
       return;
     }
 
@@ -150,33 +183,80 @@ export function TerminalApp() {
       return;
     }
 
+    if (cmd === "certs" || cmd === "certifications") {
+      append({ command: trimmed, output: VFS_FILES["certifications.txt"] });
+      return;
+    }
+
+    if (cmd === "badges") {
+      append({
+        command: trimmed,
+        output: BADGES.map(
+          (b, i) => `${i + 1}. ${b.name} — ${b.issuer} (${b.date})`
+        ).join("\n"),
+      });
+      return;
+    }
+
     if (cmd === "projects") {
       append({
         command: trimmed,
         output: PROJECTS.map(
-          (p) =>
-            `• ${p.title}${p.code ? ` [${p.code}]` : ""} (${p.category})\n  ${p.summary}`
+          (p, i) =>
+            `${i + 1}. ${p.title}${p.code ? ` [${p.code}]` : ""} (${p.category})\n   ${p.summary}`
         ).join("\n\n"),
       });
       return;
     }
 
+    if (cmd === "contact") {
+      append({ command: trimmed, output: VFS_FILES["contact.txt"] });
+      return;
+    }
+
     if (cmd === "open" || cmd === "start") {
-      const target = arg.toLowerCase().trim();
-      if (isValidAppId(target)) {
-        openApp(target);
+      if (argLower === "resume" || argLower === "resume.pdf") {
+        openDocument(RESUME_DOC_ID);
         append({
           command: trimmed,
           tone: "accent",
-          output: `Launching '${target}' window...`,
+          output: "Opening Resume.pdf in Adobe Acrobat...",
         });
-      } else {
+        return;
+      }
+
+      const matchingDoc =
+        getDocumentById(argLower) ??
+        DOCUMENTS.find(
+          (d) =>
+            d.fileName.toLowerCase() === argLower ||
+            d.title.toLowerCase().includes(argLower)
+        );
+      if (argLower && matchingDoc) {
+        openDocument(matchingDoc.id);
         append({
           command: trimmed,
-          tone: "error",
-          output: `Unknown app '${arg}'. Try: about, resume, projects, github, terminal, contact`,
+          tone: "accent",
+          output: `Opening '${matchingDoc.fileName}' in Adobe Acrobat...`,
         });
+        return;
       }
+
+      if (isValidAppId(argLower)) {
+        openApp(argLower);
+        append({
+          command: trimmed,
+          tone: "accent",
+          output: `Launching '${argLower}'...`,
+        });
+        return;
+      }
+
+      append({
+        command: trimmed,
+        tone: "error",
+        output: `Unknown target '${arg}'. Try: resume, reader, about, projects, github, terminal, contact, settings, or a document id from 'ls documents'.`,
+      });
       return;
     }
 
@@ -184,7 +264,7 @@ export function TerminalApp() {
       append({
         command: trimmed,
         tone: "error",
-        output: `'${cmd}' is not recognized as an internal or external runtime in this browser shell.\nInstalled commands: help, ls, dir, cd, cat, type, whoami, skills, projects, open, start, clear.`,
+        output: `'${cmd}' is not available in this browser shell.\nType 'help' to see supported commands.`,
       });
       return;
     }
@@ -205,7 +285,7 @@ export function TerminalApp() {
   return (
     <div
       onClick={() => inputRef.current?.focus()}
-      className="flex h-full cursor-text flex-col bg-[rgba(11,14,21,0.9)] p-4 font-mono text-[13px] leading-relaxed text-[#f8fafc]"
+      className="flex h-full cursor-text flex-col bg-[rgba(11,14,21,0.94)] p-4 font-mono text-[13px] leading-relaxed text-[#f8fafc]"
     >
       <div className="flex-1 space-y-2.5 overflow-auto pr-1">
         {history.map((item) => (
@@ -244,7 +324,7 @@ export function TerminalApp() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type 'help' or 'open projects'..."
+          placeholder="Type 'help', 'open resume', or 'ls documents'..."
           autoComplete="off"
           spellCheck={false}
           className="w-full bg-transparent text-xs text-[#f8fafc] outline-none placeholder:text-[#94a3b8]/70"

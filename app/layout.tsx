@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import { PORTFOLIO_PROFILE } from "@/lib/portfolioData";
+import {
+  CERTIFICATIONS,
+  EDUCATION,
+  PORTFOLIO_PROFILE,
+  SOCIALS,
+} from "@/lib/portfolioData";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,12 +42,13 @@ export const metadata: Metadata = {
     title: PORTFOLIO_PROFILE.title,
     description: PORTFOLIO_PROFILE.description,
     images: ["/api/og?app=home"],
+    creator: "@sayantan_pachal",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07111f",
-  colorScheme: "dark",
+  themeColor: "#071126",
+  colorScheme: "dark light",
 };
 
 const jsonLd = {
@@ -51,20 +57,33 @@ const jsonLd = {
     {
       "@type": "Person",
       name: PORTFOLIO_PROFILE.name,
+      alternateName: PORTFOLIO_PROFILE.nickname,
       url: PORTFOLIO_PROFILE.url,
+      image: `${PORTFOLIO_PROFILE.url}${PORTFOLIO_PROFILE.profilePhoto}`,
+      email: `mailto:${PORTFOLIO_PROFILE.email}`,
       jobTitle: PORTFOLIO_PROFILE.role,
       description: PORTFOLIO_PROFILE.bio,
-      affiliation: {
-        "@type": "CollegeOrUniversity",
-        name: `${PORTFOLIO_PROFILE.institution}, ${PORTFOLIO_PROFILE.university}`,
-      },
+      alumniOf: EDUCATION.map((edu) => ({
+        "@type": "EducationalOrganization",
+        name: edu.institution,
+      })),
       address: {
         "@type": "PostalAddress",
-        addressLocality: "Howrah / Kolkata",
+        addressLocality: "Howrah",
         addressRegion: "West Bengal",
         addressCountry: "IN",
       },
-      sameAs: [PORTFOLIO_PROFILE.githubUrl, PORTFOLIO_PROFILE.linkedinUrl],
+      hasCredential: CERTIFICATIONS.map((cert) => ({
+        "@type": "EducationalOccupationalCredential",
+        name: cert.name,
+        url: cert.verifyUrl,
+        recognizedBy: {
+          "@type": "Organization",
+          name: cert.issuerDetail,
+        },
+        ...(cert.credentialId ? { identifier: cert.credentialId } : {}),
+      })),
+      sameAs: [...SOCIALS.map((s) => s.url), PORTFOLIO_PROFILE.credlyUrl],
       knowsAbout: PORTFOLIO_PROFILE.allSkills,
     },
     {
@@ -89,9 +108,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="dark"
       className={`${inter.variable} ${jetbrainsMono.variable} h-full dark antialiased`}
+      suppressHydrationWarning
     >
-      <body className="h-full w-full overflow-hidden bg-[var(--bg-obsidian)] text-[var(--text-primary)]">
+      <body className="h-full w-full overflow-hidden bg-[var(--bg-obsidian)] text-[var(--os-text-primary)]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

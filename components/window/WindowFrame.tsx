@@ -149,11 +149,11 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
         onPointerMove={handleTitlePointerMove}
         onPointerUp={handleTitlePointerUp}
         onDoubleClick={() => toggleMaximize(id)}
-        className="flex h-9 shrink-0 cursor-default select-none items-center justify-between border-b border-white/[0.06] bg-[rgba(18,21,29,0.78)] pl-3"
+        className="flex h-9 shrink-0 cursor-default select-none items-center justify-between border-b border-[var(--os-border-subtle)] bg-[var(--os-surface-titlebar)] pl-3"
       >
         <div className="flex min-w-0 items-center gap-2">
           <AppIcon id={id} className="h-4 w-4 shrink-0" />
-          <span className="truncate text-[12px] font-medium text-[#f8fafc]">
+          <span className="truncate text-[12px] font-medium text-[var(--os-text-primary)]">
             {app.name}
           </span>
         </div>
@@ -165,7 +165,7 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
             onClick={() => minimizeApp(id)}
             aria-label={`Minimize ${app.name}`}
             title="Minimize"
-            className="flex w-11 items-center justify-center text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex w-11 items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
           >
             <span className="block h-[1px] w-2.5 bg-current" />
           </button>
@@ -173,9 +173,11 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
           <button
             type="button"
             onClick={() => toggleMaximize(id)}
-            aria-label={win.isMaximized ? `Restore ${app.name}` : `Maximize ${app.name}`}
+            aria-label={
+              win.isMaximized ? `Restore ${app.name}` : `Maximize ${app.name}`
+            }
             title={win.isMaximized ? "Restore" : "Maximize"}
-            className="flex w-11 items-center justify-center text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex w-11 items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
           >
             <span className="block h-2.5 w-2.5 rounded-[1px] border border-current" />
           </button>
@@ -185,7 +187,7 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
             onClick={() => closeApp(id)}
             aria-label={`Close ${app.name}`}
             title="Close"
-            className="flex w-11 items-center justify-center text-white/75 transition-colors hover:bg-[#c42b1c] hover:text-white"
+            className="flex w-11 items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[#c42b1c] hover:text-white"
           >
             <svg
               viewBox="0 0 12 12"
@@ -215,7 +217,7 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
         >
           <svg
             viewBox="0 0 16 16"
-            className="h-full w-full text-white/20"
+            className="h-full w-full text-[var(--os-text-muted)] opacity-50"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.3"

@@ -1,59 +1,161 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  /* Base Wallpaper & Canvas */
+:root,
+:root[data-theme="dark"] {
+  /* Semantic OS Palette — Dark Mode */
   --bg-obsidian: #071126;
   --bg-deep-navy: #0d1b3d;
 
-  /* Acrylic / Mica Surfaces (Desktop Windows, Titlebar & Taskbar) */
-  --surface-window: rgba(24, 27, 36, 0.78);
-  --surface-window-active: rgba(24, 27, 36, 0.86);
-  --surface-titlebar: rgba(18, 21, 29, 0.78);
-  --surface-taskbar: rgba(20, 24, 34, 0.74);
-  --surface-sidebar: rgba(14, 17, 24, 0.62);
-  --surface-card: rgba(255, 255, 255, 0.045);
-  --surface-card-hover: rgba(255, 255, 255, 0.075);
+  --os-surface-mica: rgba(24, 27, 36, 0.84);
+  --os-surface-mica-inactive: rgba(24, 27, 36, 0.74);
+  --os-surface-titlebar: rgba(18, 21, 29, 0.78);
+  --os-surface-taskbar: rgba(20, 24, 34, 0.72);
+  --os-surface-flyout: rgba(26, 30, 40, 0.88);
+  --os-surface-sidebar: rgba(14, 17, 24, 0.56);
+  --os-surface-content: rgba(18, 21, 30, 0.48);
+  --os-surface-card: rgba(255, 255, 255, 0.045);
+  --os-surface-card-hover: rgba(255, 255, 255, 0.08);
+  --os-surface-input: rgba(12, 15, 22, 0.82);
+  --os-surface-pill: rgba(255, 255, 255, 0.08);
+  --os-hover: rgba(255, 255, 255, 0.08);
+  --os-hover-strong: rgba(255, 255, 255, 0.14);
 
-  /* Mobile Material Dark Surfaces (Android) */
+  --os-border: rgba(255, 255, 255, 0.11);
+  --os-border-subtle: rgba(255, 255, 255, 0.07);
+  --os-border-window: rgba(255, 255, 255, 0.14);
+  --os-highlight-top: rgba(255, 255, 255, 0.12);
+  --os-shadow-window: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --os-shadow-window-inactive: 0 14px 36px rgba(0, 0, 0, 0.44);
+
+  --os-text-primary: #f8fafc;
+  --os-text-secondary: #cbd5e1;
+  --os-text-muted: #94a3b8;
+  --os-text-pill: #e2e8f0;
+  --os-text-desktop: #ffffff;
+  --os-text-desktop-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55);
+
+  --os-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --os-scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
+
+  /* Accent variables (dynamically updated by SettingsProvider) */
+  --os-accent: #0078d4;
+  --os-accent-hover: #1a88e0;
+  --os-accent-soft: rgba(0, 120, 212, 0.22);
+  --os-accent-ring: #60cdff;
+
+  /* Backward-compatible aliases */
+  --surface-window: var(--os-surface-mica-inactive);
+  --surface-window-active: var(--os-surface-mica);
+  --surface-titlebar: var(--os-surface-titlebar);
+  --surface-taskbar: var(--os-surface-taskbar);
+  --surface-sidebar: var(--os-surface-sidebar);
+  --surface-card: var(--os-surface-card);
+  --surface-card-hover: var(--os-surface-card-hover);
   --surface-android-bg: #0b1120;
   --surface-android-card: #131c31;
   --surface-android-nav: rgba(7, 11, 20, 0.92);
-
-  /* Borders & Specular Highlights */
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-window: rgba(255, 255, 255, 0.14);
-  --border-active: rgba(96, 205, 255, 0.45);
-  --highlight-top: rgba(255, 255, 255, 0.12);
-
-  /* Fluent Brand & Accent Grading */
-  --accent-fluent: #0078d4;
-  --accent-fluent-hover: #1a88e0;
+  --border-subtle: var(--os-border);
+  --border-window: var(--os-border-window);
+  --border-active: var(--os-accent-ring);
+  --highlight-top: var(--os-highlight-top);
+  --accent-fluent: var(--os-accent);
+  --accent-fluent-hover: var(--os-accent-hover);
   --accent-cyan: #60cdff;
   --accent-sky: #38bdf8;
   --accent-indigo: #6366f1;
   --accent-emerald: #10b981;
   --accent-amber: #f59e0b;
   --accent-rose: #f43f5e;
+  --text-primary: var(--os-text-primary);
+  --text-secondary: var(--os-text-secondary);
+  --text-muted: var(--os-text-muted);
 
-  /* High-Contrast Typography Colors */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg-obsidian: #e9eff8;
+  --bg-deep-navy: #d9e6f6;
+
+  --os-surface-mica: rgba(246, 248, 252, 0.86);
+  --os-surface-mica-inactive: rgba(240, 244, 250, 0.78);
+  --os-surface-titlebar: rgba(235, 240, 248, 0.82);
+  --os-surface-taskbar: rgba(240, 244, 252, 0.76);
+  --os-surface-flyout: rgba(249, 250, 253, 0.9);
+  --os-surface-sidebar: rgba(233, 238, 246, 0.65);
+  --os-surface-content: rgba(255, 255, 255, 0.68);
+  --os-surface-card: rgba(255, 255, 255, 0.72);
+  --os-surface-card-hover: rgba(255, 255, 255, 0.92);
+  --os-surface-input: rgba(255, 255, 255, 0.9);
+  --os-surface-pill: rgba(15, 23, 42, 0.06);
+  --os-hover: rgba(15, 23, 42, 0.06);
+  --os-hover-strong: rgba(15, 23, 42, 0.11);
+
+  --os-border: rgba(15, 23, 42, 0.11);
+  --os-border-subtle: rgba(15, 23, 42, 0.08);
+  --os-border-window: rgba(15, 23, 42, 0.14);
+  --os-highlight-top: rgba(255, 255, 255, 0.85);
+  --os-shadow-window: 0 22px 54px rgba(15, 23, 42, 0.22);
+  --os-shadow-window-inactive: 0 12px 30px rgba(15, 23, 42, 0.14);
+
+  --os-text-primary: #0f172a;
+  --os-text-secondary: #334155;
+  --os-text-muted: #64748b;
+  --os-text-pill: #1e293b;
+  --os-text-desktop: #0f172a;
+  --os-text-desktop-shadow: 0 1px 2px rgba(255, 255, 255, 0.75);
+
+  --os-scrollbar-thumb: rgba(15, 23, 42, 0.2);
+  --os-scrollbar-thumb-hover: rgba(15, 23, 42, 0.36);
+
+  --os-accent-soft: rgba(0, 120, 212, 0.14);
+
+  color-scheme: light;
+}
+
+/* Solid opaque surfaces when Transparency effects are turned off */
+:root[data-transparency="off"][data-theme="dark"] {
+  --os-surface-mica: #1b1f2a;
+  --os-surface-mica-inactive: #161923;
+  --os-surface-titlebar: #13161f;
+  --os-surface-taskbar: #151922;
+  --os-surface-flyout: #1c202b;
+  --os-surface-sidebar: #141720;
+}
+
+:root[data-transparency="off"][data-theme="light"] {
+  --os-surface-mica: #f3f6fb;
+  --os-surface-mica-inactive: #eaeff7;
+  --os-surface-titlebar: #e6ecf5;
+  --os-surface-taskbar: #e9eef7;
+  --os-surface-flyout: #f8fafd;
+  --os-surface-sidebar: #e7ecf4;
+}
+
+:root[data-transparency="off"] .win11-mica-window,
+:root[data-transparency="off"] .win11-mica-window-inactive,
+:root[data-transparency="off"] .win11-taskbar,
+:root[data-transparency="off"] .win11-flyout,
+:root[data-transparency="off"] .glass-chrome,
+:root[data-transparency="off"] .glass-window {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 @theme inline {
   --color-obsidian: var(--bg-obsidian);
   --color-deep-navy: var(--bg-deep-navy);
-  --color-accent-fluent: var(--accent-fluent);
+  --color-accent-fluent: var(--os-accent);
   --color-accent-cyan: var(--accent-cyan);
   --color-accent-sky: var(--accent-sky);
   --color-accent-indigo: var(--accent-indigo);
   --color-accent-emerald: var(--accent-emerald);
   --color-accent-amber: var(--accent-amber);
   --color-accent-rose: var(--accent-rose);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted: var(--text-muted);
+  --color-text-primary: var(--os-text-primary);
+  --color-text-secondary: var(--os-text-secondary);
+  --color-text-muted: var(--os-text-muted);
   --font-sans: var(--font-inter), "Segoe UI Variable", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "Cascadia Code", ui-monospace, monospace;
 }
@@ -62,16 +164,15 @@
   html,
   body {
     background-color: var(--bg-obsidian);
-    color: var(--text-primary);
+    color: var(--os-text-primary);
     font-family: var(--font-sans);
     overflow: hidden;
-    color-scheme: dark;
   }
 
   /* Thin Windows 11 Fluent Scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    scrollbar-color: var(--os-scrollbar-thumb) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -84,12 +185,12 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.18);
+    background-color: var(--os-scrollbar-thumb);
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(255, 255, 255, 0.32);
+    background-color: var(--os-scrollbar-thumb-hover);
   }
 
   *::-webkit-scrollbar-corner {
@@ -97,112 +198,150 @@
   }
 }
 
-/* Luminous Windows 11 Dark "Bloom" Wallpaper */
 .os-wallpaper {
-  background:
-    radial-gradient(62% 58% at 32% 56%, rgba(0, 120, 212, 0.45) 0%, rgba(0, 120, 212, 0.18) 45%, transparent 74%),
-    radial-gradient(54% 52% at 64% 38%, rgba(56, 189, 248, 0.3) 0%, rgba(0, 120, 212, 0.22) 40%, transparent 74%),
-    radial-gradient(58% 55% at 54% 68%, rgba(79, 70, 229, 0.35) 0%, transparent 70%),
-    radial-gradient(48% 44% at 78% 72%, rgba(124, 58, 237, 0.2) 0%, transparent 66%),
-    linear-gradient(155deg, #071126 0%, #0d1b3d 52%, #071126 100%);
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(62% 58% at 32% 56%, rgba(0, 120, 212, 0.42) 0%, transparent 74%),
+    radial-gradient(54% 52% at 64% 38%, rgba(56, 189, 248, 0.28) 0%, transparent 74%),
+    radial-gradient(58% 55% at 54% 68%, rgba(79, 70, 229, 0.3) 0%, transparent 70%);
 }
 
-.win11-bloom-petal {
-  filter: blur(26px);
-  will-change: transform;
+:root[data-theme="light"] .os-wallpaper {
+  background-image:
+    radial-gradient(62% 58% at 32% 56%, rgba(96, 165, 250, 0.35) 0%, transparent 74%),
+    radial-gradient(54% 52% at 64% 38%, rgba(165, 180, 252, 0.32) 0%, transparent 74%);
 }
 
 .win11-mica-window {
-  background-color: var(--surface-window-active);
+  background-color: var(--os-surface-mica);
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid var(--border-window);
+  border: 1px solid var(--os-border-window);
   box-shadow:
-    inset 0 1px 0 var(--highlight-top),
-    0 24px 60px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 var(--os-highlight-top),
+    var(--os-shadow-window);
+  color: var(--os-text-primary);
 }
 
 .win11-mica-window-inactive {
-  background-color: var(--surface-window);
+  background-color: var(--os-surface-mica-inactive);
   backdrop-filter: blur(24px) saturate(145%);
   -webkit-backdrop-filter: blur(24px) saturate(145%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--os-border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 16px 38px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 var(--os-highlight-top),
+    var(--os-shadow-window-inactive);
+  color: var(--os-text-primary);
+}
+
+.win11-flyout {
+  background-color: var(--os-surface-flyout);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--os-border-window);
+  box-shadow:
+    inset 0 1px 0 var(--os-highlight-top),
+    0 20px 52px rgba(0, 0, 0, 0.38);
+  color: var(--os-text-primary);
 }
 
 .win11-taskbar {
-  background-color: var(--surface-taskbar);
+  background-color: var(--os-surface-taskbar);
   backdrop-filter: blur(26px) saturate(160%);
   -webkit-backdrop-filter: blur(26px) saturate(160%);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--os-border);
+  color: var(--os-text-primary);
 }
 
 .win11-icon-label {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55);
+  color: var(--os-text-desktop);
+  text-shadow: var(--os-text-desktop-shadow);
 }
 
 .fluent-card {
-  background-color: var(--surface-card);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--os-surface-card);
+  border: 1px solid var(--os-border);
+  color: var(--os-text-primary);
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .fluent-card-interactive:hover {
-  background-color: var(--surface-card-hover);
-  border-color: var(--border-active);
+  background-color: var(--os-surface-card-hover);
+  border-color: var(--os-accent-ring);
 }
 
 .fluent-pill {
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #e2e8f0;
+  background-color: var(--os-surface-pill);
+  border: 1px solid var(--os-border);
+  color: var(--os-text-pill);
   font-size: 11px;
   font-weight: 500;
 }
 
 .fluent-btn-primary {
-  background-color: var(--accent-fluent);
+  background-color: var(--os-accent);
   color: #ffffff;
-  border: 1px solid rgba(96, 205, 255, 0.25);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 16px rgba(0, 120, 212, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .fluent-btn-primary:hover {
-  background-color: var(--accent-fluent-hover);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 120, 212, 0.38);
+  background-color: var(--os-accent-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .fluent-btn-secondary {
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #e2e8f0;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  background-color: var(--os-surface-card);
+  border: 1px solid var(--os-border);
+  color: var(--os-text-primary);
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .fluent-btn-secondary:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background-color: var(--os-hover-strong);
+  border-color: var(--os-border-window);
+}
+
+.fluent-input {
+  background-color: var(--os-surface-input);
+  border: 1px solid var(--os-border);
+  color: var(--os-text-primary);
+}
+
+.fluent-input::placeholder {
+  color: var(--os-text-muted);
+}
+
+.fluent-input:focus {
+  outline: none;
+  border-color: var(--os-accent);
+  box-shadow: 0 0 0 1px var(--os-accent-soft);
 }
 
 .glass-chrome {
-  background-color: var(--surface-taskbar);
+  background-color: var(--os-surface-taskbar);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border-color: var(--border-subtle);
+  border-color: var(--os-border);
 }
 
 .glass-window {
-  background-color: var(--surface-window-active);
+  background-color: var(--os-surface-mica);
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid var(--border-window);
+  border: 1px solid var(--os-border-window);
   box-shadow:
-    inset 0 1px 0 var(--highlight-top),
-    0 24px 60px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 var(--os-highlight-top),
+    var(--os-shadow-window);
+}
+
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

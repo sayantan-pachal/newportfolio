@@ -13,8 +13,11 @@ import {
 } from "react";
 import {
   APP_REGISTRY,
+  DOCUMENTS,
+  getDocumentById,
   isValidAppId,
   OS_APPS,
+  RESUME_DOC_ID,
   type AppId,
   type OSAppDefinition,
 } from "./portfolioData";
@@ -36,6 +39,11 @@ export interface DesktopIconCell {
 
 export type DesktopIconPositions = Record<AppId, DesktopIconCell>;
 
+export interface ReaderTab {
+  docId: string;
+  title: string;
+}
+
 export interface WindowState {
   id: AppId;
   isOpen: boolean;
@@ -56,6 +64,10 @@ export interface WindowManagerState {
   isRecentsOpen: boolean;
   desktopIconPositions: DesktopIconPositions;
   taskbarOrder: AppId[];
+  readerTabs: ReaderTab[];
+  activeReaderTabId: string | "home";
+  recentDocIds: string[];
+  starredDocIds: string[];
 }
 
 export interface WindowManagerContextValue extends WindowManagerState {
@@ -80,6 +92,10 @@ export interface WindowManagerContextValue extends WindowManagerState {
   ) => void;
   reorderTaskbar: (nextOrder: AppId[]) => void;
   resetDesktopLayout: () => void;
+  openDocument: (docId: string) => void;
+  closeReaderTab: (docId: string) => void;
+  setActiveReaderTab: (tabId: string | "home") => void;
+  toggleStarDocument: (docId: string) => void;
 }
 
 export const DEFAULT_WINDOW_SIZE: WindowSize = {
@@ -97,13 +113,27 @@ export const DESKTOP_CELL_HEIGHT = 96;
 
 export const DESKTOP_LAYOUT_STORAGE_KEY = "sayantan_os_desktop_icons_v1";
 export const TASKBAR_ORDER_STORAGE_KEY = "sayantan_os_taskbar_order_v1";
+export const READER_STORAGE_KEY = "sayantanos_reader_v1";
 
-export const DEFAULT_TASKBAR_ORDER: AppId[] = OS_APPS.map((app) => app.id);
+const MAX_RECENT_DOCS = 12;
+
+export const DEFAULT_TASKBAR_ORDER: AppId[] = OS_APPS.filter(
+  (app) => app.pinnedOnTaskbar
+).map((app) => app.id);
+
+export const DEFAULT_STARRED_DOC_IDS: string[] = DOCUMENTS.filter(
+  (doc) => doc.pinnedToQuickAccess
+).map((doc) => doc.id);
 
 export function getDefaultIconPositions(): DesktopIconPositions {
   const positions = {} as DesktopIconPositions;
-  OS_APPS.forEach((app, index) => {
-    positions[app.id] = { col: 0, row: index };
+  let desktopRow = 0;
+  OS_APPS.forEach((app) => {
+    if (app.showOnDesktop) {
+      positions[app.id] = { col: 0, row: desktopRow++ };
+    } else {
+      positions[app.id] = { col: 0, row: 0 };
+    }
   });
   return positions;
 }
@@ -122,7 +152,7 @@ export function findNearestFreeCell(
 
   const occupied = new Set<string>();
   for (const [id, cell] of Object.entries(positions) as [AppId, DesktopIconCell][]) {
-    if (id === iconId) continue;
+    if (id === iconId || !APP_REGISTRY[id]?.showOnDesktop) continue;
     occupied.add(`${cell.col},${cell.row}`);
   }
 
@@ -130,7 +160,6 @@ export function findNearestFreeCell(
     return { col: startCol, row: startRow };
   }
 
-  // BFS outward preferring closest cell (Windows-style nearest free slot)
   const queue: DesktopIconCell[] = [{ col: startCol, row: startRow }];
   const visited = new Set<string>([`${startCol},${startRow}`]);
   const dirs = [
@@ -190,12 +219,16 @@ function sanitizeTaskbarOrder(raw: unknown): AppId[] | null {
   const seen = new Set<AppId>();
   const order: AppId[] = [];
   for (const item of raw) {
-    if (typeof item === "string" && isValidAppId(item) && !seen.has(item)) {
+    if (
+      typeof item === "string" &&
+      isValidAppId(item) &&
+      APP_REGISTRY[item].pinnedOnTaskbar &&
+      !seen.has(item)
+    ) {
       seen.add(item);
       order.push(item);
     }
   }
-  // Ensure any missing registered app is appended cleanly
   for (const id of DEFAULT_TASKBAR_ORDER) {
     if (!seen.has(id)) {
       order.push(id);
@@ -204,28 +237,129 @@ function sanitizeTaskbarOrder(raw: unknown): AppId[] | null {
   return order;
 }
 
-function parsePath(path: string): { appId: AppId | null; subPath: string } {
+function sanitizeReaderState(raw: unknown): {
+  readerTabs: ReaderTab[];
+  activeReaderTabId: string | "home";
+  recentDocIds: string[];
+  starredDocIds: string[];
+} | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+
+  const readerTabs: ReaderTab[] = [];
+  if (Array.isArray(obj.readerTabs)) {
+    const seen = new Set<string>();
+    for (const item of obj.readerTabs) {
+      if (item && typeof item === "object") {
+        const docId = (item as ReaderTab).docId;
+        const doc = typeof docId === "string" ? getDocumentById(docId) : undefined;
+        if (doc && !seen.has(doc.id)) {
+          seen.add(doc.id);
+          readerTabs.push({ docId: doc.id, title: doc.fileName });
+        }
+      }
+    }
+  }
+
+  const recentDocIds: string[] = [];
+  if (Array.isArray(obj.recentDocIds)) {
+    const seen = new Set<string>();
+    for (const id of obj.recentDocIds) {
+      if (typeof id === "string" && getDocumentById(id) && !seen.has(id)) {
+        seen.add(id);
+        recentDocIds.push(id);
+      }
+    }
+  }
+
+  const starredDocIds: string[] = [];
+  if (Array.isArray(obj.starredDocIds)) {
+    const seen = new Set<string>();
+    for (const id of obj.starredDocIds) {
+      if (typeof id === "string" && getDocumentById(id) && !seen.has(id)) {
+        seen.add(id);
+        starredDocIds.push(id);
+      }
+    }
+  } else {
+    starredDocIds.push(...DEFAULT_STARRED_DOC_IDS);
+  }
+
+  const rawActive = obj.activeReaderTabId;
+  const activeReaderTabId: string | "home" =
+    rawActive === "home"
+      ? "home"
+      : typeof rawActive === "string" &&
+          readerTabs.some((t) => t.docId === rawActive)
+        ? rawActive
+        : "home";
+
+  return {
+    readerTabs,
+    activeReaderTabId,
+    recentDocIds: recentDocIds.slice(0, MAX_RECENT_DOCS),
+    starredDocIds,
+  };
+}
+
+function parsePath(path: string): {
+  appId: AppId | null;
+  subPath: string;
+  docId?: string;
+} {
   const clean = path.replace(/^\/+|\/+$/g, "");
   if (!clean) return { appId: null, subPath: "" };
   const parts = clean.split("/");
-  const first = parts[0];
+  const first = parts[0].toLowerCase();
+
+  // /resume aliases directly to Adobe Acrobat with Resume PDF open
+  if (first === "resume") {
+    return { appId: "reader", subPath: RESUME_DOC_ID, docId: RESUME_DOC_ID };
+  }
+
+  // /documents/<docId> opens directly in Adobe Acrobat
+  if (first === "documents") {
+    const targetDoc = parts[1] ? getDocumentById(parts[1]) : undefined;
+    return {
+      appId: "reader",
+      subPath: targetDoc ? targetDoc.id : "",
+      docId: targetDoc?.id,
+    };
+  }
+
+  // /reader or /reader/<docId>
+  if (first === "reader") {
+    const targetDoc = parts[1] ? getDocumentById(parts[1]) : undefined;
+    return {
+      appId: "reader",
+      subPath: targetDoc ? targetDoc.id : "",
+      docId: targetDoc?.id,
+    };
+  }
+
   if (isValidAppId(first)) {
     return { appId: first, subPath: parts.slice(1).join("/") };
   }
+
   return { appId: null, subPath: "" };
 }
 
-function buildUrlForApp(id: AppId | null, routeStack: string[]): string {
+function buildUrlForState(state: WindowManagerState): string {
+  const id = state.activeAppId;
   if (!id) return "/";
-  const top = routeStack[routeStack.length - 1] ?? "";
+
+  if (id === "reader") {
+    if (state.activeReaderTabId === "home") return "/reader";
+    if (state.activeReaderTabId === RESUME_DOC_ID) return "/resume";
+    return `/reader/${state.activeReaderTabId}`;
+  }
+
+  const stack = state.windows[id].routeStack;
+  const top = stack[stack.length - 1] ?? "";
   return top ? `/${id}/${top}` : `/${id}`;
 }
 
-function createInitialWindows(initialPath: string): {
-  windows: Record<AppId, WindowState>;
-  activeAppId: AppId | null;
-  topZIndex: number;
-} {
+function createInitialState(initialPath: string): WindowManagerState {
   const parsed = parsePath(initialPath);
   const windows = {} as Record<AppId, WindowState>;
 
@@ -247,10 +381,26 @@ function createInitialWindows(initialPath: string): {
     };
   });
 
+  const initialDoc = parsed.docId ? getDocumentById(parsed.docId) : undefined;
+  const readerTabs: ReaderTab[] = initialDoc
+    ? [{ docId: initialDoc.id, title: initialDoc.fileName }]
+    : [];
+  const activeReaderTabId: string | "home" = initialDoc ? initialDoc.id : "home";
+  const recentDocIds: string[] = initialDoc ? [initialDoc.id] : [RESUME_DOC_ID];
+
   return {
+    apps: APP_REGISTRY,
     windows,
     activeAppId: parsed.appId,
     topZIndex: parsed.appId ? 20 : 10,
+    isStartMenuOpen: false,
+    isRecentsOpen: false,
+    desktopIconPositions: getDefaultIconPositions(),
+    taskbarOrder: [...DEFAULT_TASKBAR_ORDER],
+    readerTabs,
+    activeReaderTabId,
+    recentDocIds,
+    starredDocIds: [...DEFAULT_STARRED_DOC_IDS],
   };
 }
 
@@ -289,6 +439,12 @@ type Action =
       type: "HYDRATE_LAYOUT";
       desktopIconPositions?: DesktopIconPositions | null;
       taskbarOrder?: AppId[] | null;
+      reader?: {
+        readerTabs: ReaderTab[];
+        activeReaderTabId: string | "home";
+        recentDocIds: string[];
+        starredDocIds: string[];
+      } | null;
     }
   | {
       type: "MOVE_DESKTOP_ICON";
@@ -297,7 +453,11 @@ type Action =
       bounds: { maxCols: number; maxRows: number };
     }
   | { type: "REORDER_TASKBAR"; nextOrder: AppId[] }
-  | { type: "RESET_DESKTOP_LAYOUT" };
+  | { type: "RESET_DESKTOP_LAYOUT" }
+  | { type: "OPEN_DOCUMENT"; docId: string }
+  | { type: "CLOSE_READER_TAB"; docId: string }
+  | { type: "SET_ACTIVE_READER_TAB"; tabId: string | "home" }
+  | { type: "TOGGLE_STAR_DOCUMENT"; docId: string };
 
 function reducer(state: WindowManagerState, action: Action): WindowManagerState {
   switch (action.type) {
@@ -329,6 +489,109 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
             routeStack: nextStack,
           },
         },
+      };
+    }
+
+    case "OPEN_DOCUMENT": {
+      const doc = getDocumentById(action.docId);
+      if (!doc) return state;
+      const nextZ = state.topZIndex + 1;
+      const existingWin = state.windows.reader;
+      const alreadyOpen = state.readerTabs.some((t) => t.docId === doc.id);
+      const nextTabs = alreadyOpen
+        ? state.readerTabs
+        : [...state.readerTabs, { docId: doc.id, title: doc.fileName }];
+      const nextRecent = [
+        doc.id,
+        ...state.recentDocIds.filter((id) => id !== doc.id),
+      ].slice(0, MAX_RECENT_DOCS);
+
+      return {
+        ...state,
+        topZIndex: nextZ,
+        activeAppId: "reader",
+        isStartMenuOpen: false,
+        isRecentsOpen: false,
+        readerTabs: nextTabs,
+        activeReaderTabId: doc.id,
+        recentDocIds: nextRecent,
+        windows: {
+          ...state.windows,
+          reader: {
+            ...existingWin,
+            isOpen: true,
+            isMinimized: false,
+            zIndex: nextZ,
+            routeStack: ["", doc.id],
+          },
+        },
+      };
+    }
+
+    case "CLOSE_READER_TAB": {
+      const idx = state.readerTabs.findIndex((t) => t.docId === action.docId);
+      if (idx === -1) return state;
+      const nextTabs = state.readerTabs.filter((t) => t.docId !== action.docId);
+      let nextActive: string | "home" = state.activeReaderTabId;
+      if (state.activeReaderTabId === action.docId) {
+        if (nextTabs.length === 0) {
+          nextActive = "home";
+        } else {
+          const fallbackIdx = Math.min(idx, nextTabs.length - 1);
+          nextActive = nextTabs[fallbackIdx].docId;
+        }
+      }
+      return {
+        ...state,
+        readerTabs: nextTabs,
+        activeReaderTabId: nextActive,
+        windows: {
+          ...state.windows,
+          reader: {
+            ...state.windows.reader,
+            routeStack: nextActive === "home" ? [""] : ["", nextActive],
+          },
+        },
+      };
+    }
+
+    case "SET_ACTIVE_READER_TAB": {
+      if (
+        action.tabId !== "home" &&
+        !state.readerTabs.some((t) => t.docId === action.tabId)
+      ) {
+        return state;
+      }
+      const nextRecent =
+        action.tabId !== "home"
+          ? [
+              action.tabId,
+              ...state.recentDocIds.filter((id) => id !== action.tabId),
+            ].slice(0, MAX_RECENT_DOCS)
+          : state.recentDocIds;
+      return {
+        ...state,
+        activeReaderTabId: action.tabId,
+        recentDocIds: nextRecent,
+        windows: {
+          ...state.windows,
+          reader: {
+            ...state.windows.reader,
+            routeStack: action.tabId === "home" ? [""] : ["", action.tabId],
+          },
+        },
+      };
+    }
+
+    case "TOGGLE_STAR_DOCUMENT": {
+      if (!getDocumentById(action.docId)) return state;
+      const isStarred = state.starredDocIds.includes(action.docId);
+      const nextStarred = isStarred
+        ? state.starredDocIds.filter((id) => id !== action.docId)
+        : [action.docId, ...state.starredDocIds];
+      return {
+        ...state,
+        starredDocIds: nextStarred,
       };
     }
 
@@ -470,6 +733,22 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         return { ...state, isStartMenuOpen: false };
       }
       if (!state.activeAppId) return state;
+
+      // Inside Adobe Acrobat, Back returns from an open PDF tab to Home / Quick Access first
+      if (state.activeAppId === "reader" && state.activeReaderTabId !== "home") {
+        return {
+          ...state,
+          activeReaderTabId: "home",
+          windows: {
+            ...state.windows,
+            reader: {
+              ...state.windows.reader,
+              routeStack: [""],
+            },
+          },
+        };
+      }
+
       const activeWin = state.windows[state.activeAppId];
       if (activeWin.routeStack.length > 1) {
         return {
@@ -571,6 +850,35 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
           isRecentsOpen: false,
         };
       }
+
+      if (parsed.appId === "reader") {
+        const nextZ = state.topZIndex + 1;
+        const doc = parsed.docId ? getDocumentById(parsed.docId) : undefined;
+        const nextTabs =
+          doc && !state.readerTabs.some((t) => t.docId === doc.id)
+            ? [...state.readerTabs, { docId: doc.id, title: doc.fileName }]
+            : state.readerTabs;
+        return {
+          ...state,
+          topZIndex: nextZ,
+          activeAppId: "reader",
+          isStartMenuOpen: false,
+          isRecentsOpen: false,
+          readerTabs: nextTabs,
+          activeReaderTabId: doc ? doc.id : "home",
+          windows: {
+            ...state.windows,
+            reader: {
+              ...state.windows.reader,
+              isOpen: true,
+              isMinimized: false,
+              zIndex: nextZ,
+              routeStack: doc ? ["", doc.id] : [""],
+            },
+          },
+        };
+      }
+
       const nextZ = state.topZIndex + 1;
       const existing = state.windows[parsed.appId];
       return {
@@ -592,13 +900,43 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
       };
     }
 
-    case "HYDRATE_LAYOUT":
+    case "HYDRATE_LAYOUT": {
+      let readerTabs = action.reader?.readerTabs ?? state.readerTabs;
+      let activeReaderTabId =
+        action.reader?.activeReaderTabId ?? state.activeReaderTabId;
+      let recentDocIds = action.reader?.recentDocIds ?? state.recentDocIds;
+      const starredDocIds =
+        action.reader?.starredDocIds ?? state.starredDocIds;
+
+      // Preserve deep-linked PDF tab if the page was opened directly via /resume or /reader/<docId>
+      if (state.activeAppId === "reader" && state.activeReaderTabId !== "home") {
+        const deepDoc = getDocumentById(state.activeReaderTabId);
+        if (deepDoc) {
+          if (!readerTabs.some((t) => t.docId === deepDoc.id)) {
+            readerTabs = [
+              ...readerTabs,
+              { docId: deepDoc.id, title: deepDoc.fileName },
+            ];
+          }
+          activeReaderTabId = deepDoc.id;
+          recentDocIds = [
+            deepDoc.id,
+            ...recentDocIds.filter((id) => id !== deepDoc.id),
+          ].slice(0, MAX_RECENT_DOCS);
+        }
+      }
+
       return {
         ...state,
         desktopIconPositions:
           action.desktopIconPositions ?? state.desktopIconPositions,
         taskbarOrder: action.taskbarOrder ?? state.taskbarOrder,
+        readerTabs,
+        activeReaderTabId,
+        recentDocIds,
+        starredDocIds,
       };
+    }
 
     case "MOVE_DESKTOP_ICON": {
       const resolved = findNearestFreeCell(
@@ -656,19 +994,7 @@ export function WindowManagerProvider({
   const [state, dispatch] = useReducer(
     reducer,
     initialPath,
-    (path): WindowManagerState => {
-      const init = createInitialWindows(path);
-      return {
-        apps: APP_REGISTRY,
-        windows: init.windows,
-        activeAppId: init.activeAppId,
-        topZIndex: init.topZIndex,
-        isStartMenuOpen: false,
-        isRecentsOpen: false,
-        desktopIconPositions: getDefaultIconPositions(),
-        taskbarOrder: [...DEFAULT_TASKBAR_ORDER],
-      };
-    }
+    createInitialState
   );
 
   const isPopStateRef = useRef(false);
@@ -677,11 +1003,12 @@ export function WindowManagerProvider({
   const skipNextPosPersistRef = useRef(false);
   const skipNextOrderPersistRef = useRef(false);
 
-  // Hydrate persisted icon positions & taskbar order after mount (hydration-safe)
+  // Hydrate persisted desktop layout, taskbar order, and Acrobat Reader state after mount
   useEffect(() => {
     if (typeof window === "undefined") return;
     let savedPositions: DesktopIconPositions | null = null;
     let savedOrder: AppId[] | null = null;
+    let savedReader: ReturnType<typeof sanitizeReaderState> = null;
 
     try {
       const rawPos = window.localStorage.getItem(DESKTOP_LAYOUT_STORAGE_KEY);
@@ -692,21 +1019,25 @@ export function WindowManagerProvider({
       if (rawOrder) {
         savedOrder = sanitizeTaskbarOrder(JSON.parse(rawOrder));
       }
+      const rawReader = window.localStorage.getItem(READER_STORAGE_KEY);
+      if (rawReader) {
+        savedReader = sanitizeReaderState(JSON.parse(rawReader));
+      }
     } catch {
       // Ignore corrupt storage entries
     }
 
-    if (savedPositions || savedOrder) {
+    if (savedPositions || savedOrder || savedReader) {
       dispatch({
         type: "HYDRATE_LAYOUT",
         desktopIconPositions: savedPositions,
         taskbarOrder: savedOrder,
+        reader: savedReader,
       });
     }
     hasHydratedLayoutRef.current = true;
   }, []);
 
-  // Persist desktop icon positions when updated after hydration
   useEffect(() => {
     if (typeof window === "undefined" || !hasHydratedLayoutRef.current) return;
     if (skipNextPosPersistRef.current) {
@@ -719,11 +1050,10 @@ export function WindowManagerProvider({
         JSON.stringify(state.desktopIconPositions)
       );
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   }, [state.desktopIconPositions]);
 
-  // Persist taskbar order when updated after hydration
   useEffect(() => {
     if (typeof window === "undefined" || !hasHydratedLayoutRef.current) return;
     if (skipNextOrderPersistRef.current) {
@@ -736,23 +1066,39 @@ export function WindowManagerProvider({
         JSON.stringify(state.taskbarOrder)
       );
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   }, [state.taskbarOrder]);
 
-  // Sync URL cleanly whenever active app or its top routeStack entry changes
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasHydratedLayoutRef.current) return;
+    try {
+      window.localStorage.setItem(
+        READER_STORAGE_KEY,
+        JSON.stringify({
+          readerTabs: state.readerTabs,
+          activeReaderTabId: state.activeReaderTabId,
+          recentDocIds: state.recentDocIds,
+          starredDocIds: state.starredDocIds,
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [
+    state.readerTabs,
+    state.activeReaderTabId,
+    state.recentDocIds,
+    state.starredDocIds,
+  ]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const targetUrl = buildUrlForState(state);
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
-      const initialUrl = state.activeAppId
-        ? buildUrlForApp(
-            state.activeAppId,
-            state.windows[state.activeAppId].routeStack
-          )
-        : "/";
-      if (window.location.pathname !== initialUrl) {
-        window.history.replaceState(null, "", initialUrl);
+      if (window.location.pathname !== targetUrl) {
+        window.history.replaceState(null, "", targetUrl);
       }
       return;
     }
@@ -760,18 +1106,11 @@ export function WindowManagerProvider({
       isPopStateRef.current = false;
       return;
     }
-    const targetUrl = state.activeAppId
-      ? buildUrlForApp(
-          state.activeAppId,
-          state.windows[state.activeAppId].routeStack
-        )
-      : "/";
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, "", targetUrl);
     }
-  }, [state.activeAppId, state.windows]);
+  }, [state]);
 
-  // Listen to browser / mobile hardware Back & Forward
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onPopState = () => {
@@ -867,6 +1206,22 @@ export function WindowManagerProvider({
     dispatch({ type: "RESET_DESKTOP_LAYOUT" });
   }, []);
 
+  const openDocument = useCallback((docId: string) => {
+    dispatch({ type: "OPEN_DOCUMENT", docId });
+  }, []);
+
+  const closeReaderTab = useCallback((docId: string) => {
+    dispatch({ type: "CLOSE_READER_TAB", docId });
+  }, []);
+
+  const setActiveReaderTab = useCallback((tabId: string | "home") => {
+    dispatch({ type: "SET_ACTIVE_READER_TAB", tabId });
+  }, []);
+
+  const toggleStarDocument = useCallback((docId: string) => {
+    dispatch({ type: "TOGGLE_STAR_DOCUMENT", docId });
+  }, []);
+
   const value = useMemo<WindowManagerContextValue>(
     () => ({
       ...state,
@@ -887,6 +1242,10 @@ export function WindowManagerProvider({
       moveDesktopIcon,
       reorderTaskbar,
       resetDesktopLayout,
+      openDocument,
+      closeReaderTab,
+      setActiveReaderTab,
+      toggleStarDocument,
     }),
     [
       state,
@@ -907,6 +1266,10 @@ export function WindowManagerProvider({
       moveDesktopIcon,
       reorderTaskbar,
       resetDesktopLayout,
+      openDocument,
+      closeReaderTab,
+      setActiveReaderTab,
+      toggleStarDocument,
     ]
   );
 

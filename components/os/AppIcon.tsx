@@ -42,25 +42,32 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
         </svg>
       );
 
-    case "resume":
-      // Fluent-style Document / PDF viewer icon
+    case "reader":
+      // Crisp Adobe Acrobat Reader-style red PDF icon (#FA0F00 / #E1251B)
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-doc-bg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f8fafc" />
-              <stop offset="100%" stopColor="#dbeafe" />
+            <linearGradient id="win-acrobat-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fa0f00" />
+              <stop offset="100%" stopColor="#c81018" />
             </linearGradient>
           </defs>
-          <path
-            d="M9 4h15l8 8v22a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
-            fill="url(#win-doc-bg)"
+          <rect
+            x="4"
+            y="4"
+            width="32"
+            height="32"
+            rx="7"
+            fill="url(#win-acrobat-bg)"
           />
-          <path d="M24 4v6a2 2 0 0 0 2 2h6z" fill="#93c5fd" />
-          <rect x="12" y="16" width="15" height="2.6" rx="1.3" fill="#0078d4" />
-          <rect x="12" y="21.5" width="12" height="2.2" rx="1.1" fill="#64748b" />
-          <rect x="12" y="26.5" width="15" height="2.2" rx="1.1" fill="#64748b" />
-          <rect x="12" y="31" width="9" height="2.2" rx="1.1" fill="#38bdf8" />
+          <path
+            d="M21 10.5c-1.8 0-2.6 2-2.2 4.6.5 3.1 2.4 6.2 4.9 8.7 1.8-.3 3.7-.3 4.8.4.9.6.8 2-.4 2.4-1.7.6-4.1-.4-6.3-2.1-3.1.8-6.4 2.2-8.7 4-1.7 1.3-3.1 1.4-3.7.5-.7-1 .2-2.8 2.4-4.1 1.5-.9 3.6-1.7 5.9-2.3 1.4-2.2 2.4-4.9 2.9-7.6.3-1.8.2-3.4.4-4.5z"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
 
@@ -204,6 +211,32 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
             strokeWidth="1.5"
             strokeLinecap="round"
           />
+        </svg>
+      );
+
+    case "settings":
+      // Sleek Windows 11 Settings Fluent gear icon
+      return (
+        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+          <defs>
+            <linearGradient id="win-settings-gear" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e2e8f0" />
+              <stop offset="100%" stopColor="#64748b" />
+            </linearGradient>
+            <linearGradient id="win-settings-core" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#60cdff" />
+              <stop offset="100%" stopColor="#0078d4" />
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#win-settings-gear)"
+            stroke="#cbd5e1"
+            strokeOpacity="0.35"
+            strokeWidth="0.7"
+            d="M17.3 4.5h5.4l1 3.7a12 12 0 0 1 2.9 1.2l3.4-1.8 3.8 3.8-1.8 3.4c.5.9.9 1.9 1.2 2.9l3.7 1v5.4l-3.7 1a12 12 0 0 1-1.2 2.9l1.8 3.4-3.8 3.8-3.4-1.8a12 12 0 0 1-2.9 1.2l-1 3.7h-5.4l-1-3.7a12 12 0 0 1-2.9-1.2l-3.4 1.8-3.8-3.8 1.8-3.4a12 12 0 0 1-1.2-2.9l-3.7-1v-5.4l3.7-1a12 12 0 0 1 1.2-2.9l-1.8-3.4 3.8-3.8 3.4 1.8a12 12 0 0 1 2.9-1.2z"
+          />
+          <circle cx="20" cy="20" r="6.8" fill="url(#win-settings-core)" />
+          <circle cx="20" cy="20" r="3.4" fill="#0f172a" fillOpacity="0.82" />
         </svg>
       );
   }

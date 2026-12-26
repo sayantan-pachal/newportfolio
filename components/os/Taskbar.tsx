@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { AppId } from "@/lib/portfolioData";
+import { useSettings } from "@/lib/settingsStore";
 import { useWindowManager } from "@/lib/windowStore";
 import { AppIcon } from "./AppIcon";
 
@@ -16,10 +17,10 @@ interface TaskbarDragState {
 }
 
 const DRAG_THRESHOLD_PX = 5;
-// Button width (36px) + gap (4px) = 40px horizontal slot stride
 const TASKBAR_SLOT_STEP = 40;
 
 export function Taskbar() {
+  const { settings, setTheme, updateSettings } = useSettings();
   const {
     apps,
     windows,
@@ -36,6 +37,7 @@ export function Taskbar() {
   const [clock, setClock] = useState<{ time: string; date: string } | null>(
     null
   );
+  const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
   const dragRef = useRef<TaskbarDragState | null>(null);
   const [dragState, setDragState] = useState<TaskbarDragState | null>(null);
 
@@ -67,7 +69,17 @@ export function Taskbar() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!quickSettingsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setQuickSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [quickSettingsOpen]);
+
   const activateTaskbarApp = (id: AppId) => {
+    setQuickSettingsOpen(false);
     const win = windows[id];
     if (!win.isOpen) {
       openApp(id);
@@ -170,27 +182,40 @@ export function Taskbar() {
     return 0;
   };
 
+  const settingsWindowOpen = windows.settings.isOpen;
+  const settingsActive =
+    activeAppId === "settings" && !windows.settings.isMinimized;
+
   return (
     <footer
-      className="win11-taskbar relative z-50 grid h-12 w-full shrink-0 grid-cols-[1fr_auto_1fr] items-center px-3"
+      className={`win11-taskbar relative z-50 grid h-12 w-full shrink-0 items-center px-3 ${
+        settings.taskbarAlignment === "left"
+          ? "grid-cols-[auto_1fr]"
+          : "grid-cols-[1fr_auto_1fr]"
+      }`}
       aria-label="Desktop taskbar"
     >
-      {/* Left spacer kept intentionally clean (real Windows 11 style) */}
-      <div />
+      {/* Left spacer kept clean when centered */}
+      {settings.taskbarAlignment === "center" && <div />}
 
-      {/* Center cluster: fixed Start + Search pill + drag-to-reorder App Icons */}
+      {/* Main taskbar cluster: fixed Start + Search + drag-to-reorder App Icons */}
       <nav
         className="flex items-center gap-1"
         aria-label="Pinned taskbar applications"
       >
         <button
           type="button"
-          onClick={toggleStartMenu}
+          onClick={() => {
+            setQuickSettingsOpen(false);
+            toggleStartMenu();
+          }}
           title="Start"
           aria-label="Start"
           aria-expanded={isStartMenuOpen}
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] transition-colors ${
-            isStartMenuOpen ? "bg-white/15" : "hover:bg-white/10"
+            isStartMenuOpen
+              ? "bg-[var(--os-hover-strong)]"
+              : "hover:bg-[var(--os-hover)]"
           }`}
         >
           <svg
@@ -210,60 +235,60 @@ export function Taskbar() {
                 <stop offset="100%" stopColor="#0078d4" />
               </linearGradient>
             </defs>
-            <rect
-              x="2"
-              y="2"
-              width="9.2"
-              height="9.2"
-              rx="1.2"
-              fill="url(#win11-start-grad)"
-            />
-            <rect
-              x="12.8"
-              y="2"
-              width="9.2"
-              height="9.2"
-              rx="1.2"
-              fill="url(#win11-start-grad)"
-            />
-            <rect
-              x="2"
-              y="12.8"
-              width="9.2"
-              height="9.2"
-              rx="1.2"
-              fill="url(#win11-start-grad)"
-            />
-            <rect
-              x="12.8"
-              y="12.8"
-              width="9.2"
-              height="9.2"
-              rx="1.2"
-              fill="url(#win11-start-grad)"
-            />
+            <rect x="2" y="2" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
+            <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
+            <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
+            <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
           </svg>
         </button>
 
-        {/* Compact Windows 11 Search Pill */}
-        <button
-          type="button"
-          onClick={toggleStartMenu}
-          title="Search"
-          aria-label="Search"
-          className="mx-1 hidden h-8 shrink-0 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.08] px-3 text-[12px] text-white/70 transition-colors hover:bg-white/[0.12] lg:flex"
-        >
-          <svg
-            viewBox="0 0 16 16"
-            className="h-3.5 w-3.5 shrink-0 fill-none stroke-current"
-            strokeWidth="1.5"
-            aria-hidden="true"
+        {/* Taskbar Search respecting searchBarMode */}
+        {settings.searchBarMode === "pill" && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuickSettingsOpen(false);
+              toggleStartMenu();
+            }}
+            title="Search"
+            aria-label="Search"
+            className="mx-1 hidden h-8 shrink-0 items-center gap-2 rounded-full border border-[var(--os-border)] bg-[var(--os-surface-card)] px-3 text-[12px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] lg:flex"
           >
-            <circle cx="7" cy="7" r="4.5" />
-            <line x1="10.5" y1="10.5" x2="14" y2="14" />
-          </svg>
-          <span className="pr-4">Search</span>
-        </button>
+            <svg
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5 shrink-0 fill-none stroke-current"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="7" cy="7" r="4.5" />
+              <line x1="10.5" y1="10.5" x2="14" y2="14" />
+            </svg>
+            <span className="pr-4">Search</span>
+          </button>
+        )}
+
+        {settings.searchBarMode === "icon" && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuickSettingsOpen(false);
+              toggleStartMenu();
+            }}
+            title="Search"
+            aria-label="Search"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              className="h-4 w-4 fill-none stroke-current"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="7" cy="7" r="4.5" />
+              <line x1="10.5" y1="10.5" x2="14" y2="14" />
+            </svg>
+          </button>
+        )}
 
         {/* Reorderable Taskbar App Icons */}
         <div
@@ -272,6 +297,7 @@ export function Taskbar() {
         >
           {taskbarOrder.map((appId, index) => {
             const app = apps[appId];
+            if (!app) return null;
             const win = windows[appId];
             const isActive = activeAppId === appId && !win.isMinimized;
             const isDraggingThis =
@@ -290,10 +316,7 @@ export function Taskbar() {
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerCancel}
                 onClick={(e) => {
-                  // Keyboard activation (Enter/Space); pointer clicks handled in onPointerUp
-                  if (e.detail === 0) {
-                    activateTaskbarApp(appId);
-                  }
+                  if (e.detail === 0) activateTaskbarApp(appId);
                 }}
                 style={{
                   transform: `translate3d(${shiftX}px, 0, 0)${
@@ -304,11 +327,11 @@ export function Taskbar() {
                 aria-label={app.name}
                 className={`relative flex h-9 w-9 shrink-0 touch-none select-none items-center justify-center rounded-[6px] ${
                   isDraggingThis
-                    ? "z-20 cursor-grabbing bg-white/[0.18] opacity-85 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+                    ? "z-20 cursor-grabbing bg-[var(--os-hover-strong)] opacity-85 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
                     : `transition-[transform,background-color] duration-150 ${
                         isActive
-                          ? "bg-white/[0.12] hover:bg-white/[0.16]"
-                          : "hover:bg-white/10"
+                          ? "bg-[var(--os-hover-strong)]"
+                          : "hover:bg-[var(--os-hover)]"
                       }`
                 }`}
               >
@@ -318,7 +341,9 @@ export function Taskbar() {
                 {win.isOpen && (
                   <span
                     className={`pointer-events-none absolute bottom-[2px] h-[3px] rounded-full transition-all ${
-                      isActive ? "w-4 bg-[#60cdff]" : "w-1.5 bg-white/45"
+                      isActive
+                        ? "w-4 bg-[var(--os-accent-ring)]"
+                        : "w-1.5 bg-[var(--os-text-muted)]"
                     }`}
                     aria-hidden="true"
                   />
@@ -327,13 +352,46 @@ export function Taskbar() {
             );
           })}
         </div>
+
+        {/* Transient Settings taskbar button when Settings window is open */}
+        {settingsWindowOpen && (
+          <button
+            type="button"
+            onClick={() => activateTaskbarApp("settings")}
+            title="Settings"
+            aria-label="Settings"
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] transition-colors ${
+              settingsActive
+                ? "bg-[var(--os-hover-strong)]"
+                : "hover:bg-[var(--os-hover)]"
+            }`}
+          >
+            <AppIcon id="settings" className="h-[22px] w-[22px]" />
+            <span
+              className={`absolute bottom-[2px] h-[3px] rounded-full transition-all ${
+                settingsActive
+                  ? "w-4 bg-[var(--os-accent-ring)]"
+                  : "w-1.5 bg-[var(--os-text-muted)]"
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        )}
       </nav>
 
-      {/* Right System Tray: Wi-Fi, Volume, Battery + Stacked Clock */}
-      <div className="flex items-center justify-end gap-2.5 text-white/85">
-        <div
-          className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 transition-colors hover:bg-white/10"
-          aria-hidden="true"
+      {/* Right System Tray: Clickable Quick Settings Cluster + Stacked Clock */}
+      <div className="flex items-center justify-end gap-1.5 text-[var(--os-text-primary)]">
+        <button
+          type="button"
+          onClick={() => setQuickSettingsOpen((v) => !v)}
+          title="Quick Settings"
+          aria-label="Quick Settings"
+          aria-expanded={quickSettingsOpen}
+          className={`flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 transition-colors ${
+            quickSettingsOpen
+              ? "bg-[var(--os-hover-strong)]"
+              : "hover:bg-[var(--os-hover)]"
+          }`}
         >
           {/* Wi-Fi */}
           <svg
@@ -341,6 +399,7 @@ export function Taskbar() {
             className="h-3.5 w-3.5 fill-none stroke-current"
             strokeWidth="1.4"
             strokeLinecap="round"
+            aria-hidden="true"
           >
             <path d="M1.5 5.8a10.2 10.2 0 0 1 13 0" />
             <path d="M4.2 8.7a6.4 6.4 0 0 1 7.6 0" />
@@ -353,13 +412,14 @@ export function Taskbar() {
             strokeWidth="1.4"
             strokeLinecap="round"
             strokeLinejoin="round"
+            aria-hidden="true"
           >
             <path d="M2.5 6.2H5l3.2-2.7v9L5 9.8H2.5z" />
             <path d="M10.8 5.6a3.5 3.5 0 0 1 0 4.8" />
             <path d="M12.6 3.9a6 6 0 0 1 0 8.2" />
           </svg>
           {/* Battery */}
-          <svg viewBox="0 0 22 12" className="h-3 w-5">
+          <svg viewBox="0 0 22 12" className="h-3 w-5" aria-hidden="true">
             <rect
               x="0.75"
               y="1.25"
@@ -370,37 +430,142 @@ export function Taskbar() {
               stroke="currentColor"
               strokeWidth="1.25"
             />
-            <rect
-              x="2.75"
-              y="3.25"
-              width="12.5"
-              height="5.5"
-              rx="1"
-              fill="currentColor"
-            />
-            <rect
-              x="19.25"
-              y="4"
-              width="1.8"
-              height="4"
-              rx="0.6"
-              fill="currentColor"
-            />
+            <rect x="2.75" y="3.25" width="12.5" height="5.5" rx="1" fill="currentColor" />
+            <rect x="19.25" y="4" width="1.8" height="4" rx="0.6" fill="currentColor" />
           </svg>
-        </div>
+        </button>
 
         <div
-          className="flex flex-col items-end justify-center rounded-[6px] px-2 py-1 text-right leading-[1.2] tabular-nums transition-colors hover:bg-white/10"
+          className="flex flex-col items-end justify-center rounded-[6px] px-2 py-1 text-right leading-[1.2] tabular-nums transition-colors hover:bg-[var(--os-hover)]"
           suppressHydrationWarning
         >
-          <span className="text-[11px] font-medium text-[#f8fafc]">
+          <span className="text-[11px] font-medium text-[var(--os-text-primary)]">
             {clock ? clock.time : "--:--"}
           </span>
-          <span className="text-[11px] text-[#cbd5e1]">
+          <span className="text-[11px] text-[var(--os-text-secondary)]">
             {clock ? clock.date : "--/--/----"}
           </span>
         </div>
       </div>
+
+      {/* Windows 11 Quick Settings Flyout */}
+      {quickSettingsOpen && (
+        <div
+          role="dialog"
+          aria-label="Quick Settings"
+          className="win11-flyout absolute bottom-14 right-3 z-[70] w-[320px] overflow-hidden rounded-[10px] p-4"
+        >
+          {/* Toggle Tiles */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setTheme(settings.theme === "dark" ? "light" : "dark")
+              }
+              className="flex flex-col items-center gap-1.5"
+            >
+              <span
+                className={`flex h-12 w-full items-center justify-center rounded-[6px] border text-sm transition-colors ${
+                  settings.theme === "dark"
+                    ? "border-transparent bg-[var(--os-accent)] text-white"
+                    : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-primary)]"
+                }`}
+              >
+                {settings.theme === "dark" ? "🌙" : "☀️"}
+              </span>
+              <span className="text-[11px] text-[var(--os-text-secondary)]">
+                {settings.theme === "dark" ? "Dark Mode" : "Light Mode"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  transparencyEnabled: !settings.transparencyEnabled,
+                })
+              }
+              className="flex flex-col items-center gap-1.5"
+            >
+              <span
+                className={`flex h-12 w-full items-center justify-center rounded-[6px] border text-sm transition-colors ${
+                  settings.transparencyEnabled
+                    ? "border-transparent bg-[var(--os-accent)] text-white"
+                    : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-primary)]"
+                }`}
+              >
+                ✦
+              </span>
+              <span className="text-[11px] text-[var(--os-text-secondary)]">
+                Mica Blur
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({ reducedMotion: !settings.reducedMotion })
+              }
+              className="flex flex-col items-center gap-1.5"
+            >
+              <span
+                className={`flex h-12 w-full items-center justify-center rounded-[6px] border text-sm transition-colors ${
+                  settings.reducedMotion
+                    ? "border-transparent bg-[var(--os-accent)] text-white"
+                    : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-primary)]"
+                }`}
+              >
+                ≈
+              </span>
+              <span className="text-[11px] text-[var(--os-text-secondary)]">
+                Quiet Motion
+              </span>
+            </button>
+          </div>
+
+          {/* Brightness Slider */}
+          <div className="mt-4 space-y-2 border-t border-[var(--os-border-subtle)] pt-3.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-[var(--os-text-secondary)]">
+                Brightness
+              </span>
+              <span className="font-mono text-[var(--os-text-muted)]">
+                {settings.brightness}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={50}
+              max={100}
+              value={settings.brightness}
+              onChange={(e) =>
+                updateSettings({ brightness: Number(e.target.value) })
+              }
+              aria-label="Brightness"
+              className="h-1.5 w-full cursor-pointer accent-[var(--os-accent)]"
+            />
+          </div>
+
+          {/* Footer */}
+          <div className="mt-4 flex items-center justify-between border-t border-[var(--os-border-subtle)] pt-3 text-[11px]">
+            <span className="inline-flex items-center gap-2 text-[var(--os-text-secondary)]">
+              <span className="inline-block h-2 w-2 rounded-full bg-[#10b981]" />
+              100% charged
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setQuickSettingsOpen(false);
+                openApp("settings", "personalization");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[var(--os-text-primary)] hover:bg-[var(--os-hover-strong)]"
+            >
+              <AppIcon id="settings" className="h-4 w-4" />
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+      )}
     </footer>
   );
 }

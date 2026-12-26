@@ -1,10 +1,41 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-import { OG_CARDS, PORTFOLIO_PROFILE } from "@/lib/portfolioData";
+import {
+  getDocumentById,
+  getProjectBySlug,
+  OG_CARDS,
+  PORTFOLIO_PROFILE,
+} from "@/lib/portfolioData";
 
 export async function GET(request: NextRequest) {
-  const appParam = request.nextUrl.searchParams.get("app")?.toLowerCase() ?? "home";
-  const card = OG_CARDS[appParam] ?? OG_CARDS.home;
+  const sp = request.nextUrl.searchParams;
+  const docParam = sp.get("doc");
+  const projectParam = sp.get("project");
+  const appParam = sp.get("app")?.toLowerCase() ?? "home";
+
+  let card = OG_CARDS[appParam] ?? OG_CARDS.home;
+
+  if (docParam) {
+    const doc = getDocumentById(docParam);
+    if (doc) {
+      card = {
+        badge: `Adobe Acrobat • ${doc.category.toUpperCase()}`,
+        title: doc.title,
+        subtitle: `${doc.issuer ?? PORTFOLIO_PROFILE.name}${doc.date ? ` • ${doc.date}` : ""}${doc.sizeLabel ? ` • ${doc.sizeLabel}` : ""}`,
+        accent: "#FA0F00",
+      };
+    }
+  } else if (projectParam) {
+    const project = getProjectBySlug(projectParam);
+    if (project) {
+      card = {
+        badge: `File Explorer • ${project.category}`,
+        title: project.title,
+        subtitle: project.summary,
+        accent: "#f5b82e",
+      };
+    }
+  }
 
   return new ImageResponse(
     (
@@ -16,11 +47,11 @@ export async function GET(request: NextRequest) {
           flexDirection: "column",
           justifyContent: "space-between",
           background:
-            "linear-gradient(135deg, #07111f 0%, #0d2137 55%, #060b14 100%)",
+            "linear-gradient(135deg, #071126 0%, #0d1b3d 55%, #060b14 100%)",
           padding: "64px",
           color: "#f8fafc",
           fontFamily: "sans-serif",
-          border: "2px solid rgba(56, 189, 248, 0.25)",
+          border: "2px solid rgba(96, 205, 255, 0.25)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
@@ -47,7 +78,7 @@ export async function GET(request: NextRequest) {
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: "68px",
+              fontSize: "62px",
               fontWeight: 700,
               lineHeight: 1.08,
               color: "#f8fafc",
@@ -57,10 +88,10 @@ export async function GET(request: NextRequest) {
           </div>
           <div
             style={{
-              fontSize: "30px",
-              color: "#94a3b8",
+              fontSize: "28px",
+              color: "#cbd5e1",
               lineHeight: 1.35,
-              maxWidth: "960px",
+              maxWidth: "980px",
             }}
           >
             {card.subtitle}
@@ -75,7 +106,7 @@ export async function GET(request: NextRequest) {
             borderTop: "1px solid rgba(148, 163, 184, 0.2)",
             paddingTop: "24px",
             fontSize: "22px",
-            color: "#64748b",
+            color: "#94a3b8",
           }}
         >
           <span>{PORTFOLIO_PROFILE.url.replace("https://", "")}</span>
