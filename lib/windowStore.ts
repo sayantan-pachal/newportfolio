@@ -73,7 +73,7 @@ export const DEFAULT_WINDOW_SIZE: WindowSize = {
 
 export const WINDOW_CASCADE_OFFSET = 28;
 export const DESKTOP_TASKBAR_HEIGHT = 48;
-export const DESKTOP_HEADER_HEIGHT = 32;
+export const DESKTOP_HEADER_HEIGHT = 0;
 
 function parsePath(path: string): { appId: AppId | null; subPath: string } {
   const clean = path.replace(/^\/+|\/+$/g, "");

@@ -118,10 +118,10 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
 
   const frameStyle = win.isMaximized
     ? {
-        top: `${DESKTOP_HEADER_HEIGHT}px`,
+        top: 0,
         left: 0,
         width: "100vw",
-        height: `calc(100vh - ${DESKTOP_HEADER_HEIGHT + DESKTOP_TASKBAR_HEIGHT}px)`,
+        height: `calc(100vh - ${DESKTOP_TASKBAR_HEIGHT}px)`,
         zIndex: win.zIndex,
       }
     : {
@@ -137,43 +137,39 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
       aria-label={`${app.name} window`}
       style={frameStyle}
       onMouseDown={() => focusApp(id)}
-      className={`fixed flex flex-col overflow-hidden transition-[opacity,transform] duration-150 ${
-        win.isMaximized ? "rounded-none" : "rounded-xl"
+      className={`fixed flex-col overflow-hidden border border-white/[0.12] transition-[opacity,transform] duration-150 ${
+        win.isMaximized ? "rounded-none" : "rounded-[8px]"
       } ${win.isMinimized ? "hidden" : "flex"} ${
         isActive
-          ? "border border-[var(--border-active)] bg-[var(--surface-window-active)] shadow-[0_24px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(56,189,248,0.2)]"
-          : "border border-[var(--border-subtle)] bg-[var(--surface-window)] shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
-      } backdrop-blur-[18px]`}
+          ? "bg-[rgba(22,25,33,0.9)] shadow-[0_20px_50px_rgba(0,0,0,0.55)]"
+          : "bg-[rgba(22,25,33,0.8)] shadow-[0_14px_34px_rgba(0,0,0,0.42)]"
+      } backdrop-blur-[22px]`}
     >
-      {/* Window Titlebar */}
+      {/* Windows 11 Mica Titlebar */}
       <div
         onPointerDown={handleTitlePointerDown}
         onPointerMove={handleTitlePointerMove}
         onPointerUp={handleTitlePointerUp}
         onDoubleClick={() => toggleMaximize(id)}
-        className="flex h-10 shrink-0 cursor-grab select-none items-center justify-between border-b border-[var(--border-subtle)] bg-white/[0.03] pl-3.5 pr-1.5 active:cursor-grabbing"
+        className="flex h-9 shrink-0 cursor-default select-none items-center justify-between border-b border-white/[0.07] bg-[rgba(32,34,42,0.85)] pl-3"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/5"
-            style={{ color: app.accentColor }}
-          >
-            <AppIcon id={id} className="h-3.5 w-3.5" />
-          </span>
-          <span className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+          <AppIcon id={id} className="h-4 w-4 shrink-0" />
+          <span className="truncate text-[12px] font-normal text-white/90">
             {app.name}
           </span>
         </div>
 
-        <div className="flex items-center gap-0.5">
+        {/* Classic Windows 11 caption buttons */}
+        <div className="flex h-full items-stretch">
           <button
             type="button"
             onClick={() => minimizeApp(id)}
             aria-label={`Minimize ${app.name}`}
             title="Minimize"
-            className="flex h-7 w-9 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-white/10 hover:text-[var(--text-primary)]"
+            className="flex w-11 items-center justify-center text-white/75 transition-colors hover:bg-white/10 hover:text-white"
           >
-            <span className="block h-[1.5px] w-3 bg-current" />
+            <span className="block h-[1px] w-2.5 bg-current" />
           </button>
 
           <button
@@ -181,7 +177,7 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
             onClick={() => toggleMaximize(id)}
             aria-label={win.isMaximized ? `Restore ${app.name}` : `Maximize ${app.name}`}
             title={win.isMaximized ? "Restore" : "Maximize"}
-            className="flex h-7 w-9 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-white/10 hover:text-[var(--text-primary)]"
+            className="flex w-11 items-center justify-center text-white/75 transition-colors hover:bg-white/10 hover:text-white"
           >
             <span className="block h-2.5 w-2.5 rounded-[1px] border border-current" />
           </button>
@@ -191,17 +187,17 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
             onClick={() => closeApp(id)}
             aria-label={`Close ${app.name}`}
             title="Close"
-            className="flex h-7 w-9 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--accent-rose)] hover:text-white"
+            className="flex w-11 items-center justify-center text-white/75 transition-colors hover:bg-[#c42b1c] hover:text-white"
           >
             <svg
               viewBox="0 0 12 12"
-              className="h-3 w-3 stroke-current"
-              strokeWidth="1.5"
+              className="h-2.5 w-2.5 stroke-current"
+              strokeWidth="1.2"
               strokeLinecap="round"
               aria-hidden="true"
             >
-              <line x1="2" y1="2" x2="10" y2="10" />
-              <line x1="10" y1="2" x2="2" y2="10" />
+              <line x1="1.5" y1="1.5" x2="10.5" y2="10.5" />
+              <line x1="10.5" y1="1.5" x2="1.5" y2="10.5" />
             </svg>
           </button>
         </div>
@@ -221,10 +217,10 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
         >
           <svg
             viewBox="0 0 16 16"
-            className="h-full w-full text-white/25"
+            className="h-full w-full text-white/20"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="1.3"
           >
             <line x1="6" y1="14" x2="14" y2="6" />
             <line x1="10" y1="14" x2="14" y2="10" />
