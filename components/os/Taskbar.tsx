@@ -1,31 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { OS_APPS, type AppId } from "@/lib/portfolioData";
+import { OS_APPS } from "@/lib/portfolioData";
+import { useWindowManager } from "@/lib/windowStore";
+import { AppIcon } from "./AppIcon";
 
-interface TaskbarProps {
-  activeAppId?: AppId | null;
-}
+export function Taskbar() {
+  const {
+    windows,
+    activeAppId,
+    isStartMenuOpen,
+    openApp,
+    focusApp,
+    minimizeApp,
+    toggleStartMenu,
+  } = useWindowManager();
 
-function AppGlyph({ id, color }: { id: AppId; color: string }) {
-  return (
-    <span
-      className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/5 text-[11px] font-semibold"
-      style={{ color }}
-      aria-hidden="true"
-    >
-      {id === "about" && "i"}
-      {id === "resume" && "R"}
-      {id === "projects" && "P"}
-      {id === "github" && "G"}
-      {id === "terminal" && ">_"}
-      {id === "runner" && "{}"}
-      {id === "contact" && "@"}
-    </span>
-  );
-}
-
-export function Taskbar({ activeAppId = null }: TaskbarProps) {
   const [clock, setClock] = useState<{ time: string; date: string } | null>(
     null
   );
@@ -34,32 +24,45 @@ export function Taskbar({ activeAppId = null }: TaskbarProps) {
     const updateClock = () => {
       const now = new Date();
       setClock({
-        time: now.toLocaleTimeString([], {
+        time: now.toLocaleTimeString("en-IN", {
           hour: "2-digit",
           minute: "2-digit",
+          hour12: true,
+          timeZone: "Asia/Kolkata",
         }),
-        date: now.toLocaleDateString([], {
+        date: now.toLocaleDateString("en-IN", {
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
+          timeZone: "Asia/Kolkata",
         }),
       });
     };
 
     updateClock();
-    const timer = window.setInterval(updateClock, 30_000);
+    const timer = window.setInterval(updateClock, 15_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const pinnedApps = OS_APPS.filter((app) => app.pinnedOnTaskbar);
+  const handleTaskbarAppClick = (id: (typeof OS_APPS)[number]["id"]) => {
+    const win = windows[id];
+    if (!win.isOpen) {
+      openApp(id);
+    } else if (activeAppId === id && !win.isMinimized) {
+      minimizeApp(id);
+    } else {
+      focusApp(id);
+    }
+  };
 
   return (
     <footer
-      className="glass-chrome flex h-12 w-full shrink-0 items-center justify-between border-t px-3"
+      className="glass-chrome relative z-50 flex h-12 w-full shrink-0 items-center justify-between border-t px-3"
       aria-label="Desktop taskbar"
     >
-      <div className="hidden w-32 items-center gap-2 text-[11px] text-[var(--text-muted)] lg:flex">
-        <span>Win Shell</span>
+      <div className="hidden w-36 items-center gap-2 text-[11px] text-[var(--text-muted)] lg:flex">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-cyan)]" />
+        <span>SayantanOS v1.0</span>
       </div>
 
       <nav
@@ -68,9 +71,15 @@ export function Taskbar({ activeAppId = null }: TaskbarProps) {
       >
         <button
           type="button"
+          onClick={toggleStartMenu}
           title="Start Menu"
           aria-label="Start Menu"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent transition-colors hover:border-white/10 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-sky)]"
+          aria-expanded={isStartMenuOpen}
+          className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-sky)] ${
+            isStartMenuOpen
+              ? "border-[var(--border-active)] bg-white/15"
+              : "border-transparent hover:border-white/10 hover:bg-white/10"
+          }`}
         >
           <svg
             viewBox="0 0 16 16"
@@ -86,20 +95,34 @@ export function Taskbar({ activeAppId = null }: TaskbarProps) {
 
         <span className="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />
 
-        {pinnedApps.map((app) => {
-          const isActive = activeAppId === app.id;
+        {OS_APPS.map((app) => {
+          const win = windows[app.id];
+          const isActive = activeAppId === app.id && !win.isMinimized;
           return (
             <button
               key={app.id}
               type="button"
+              onClick={() => handleTaskbarAppClick(app.id)}
               title={app.name}
               aria-label={app.name}
-              className="group relative flex h-9 w-9 items-center justify-center rounded-lg border border-transparent transition-colors hover:border-white/10 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-sky)]"
+              className={`group relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-sky)] ${
+                isActive
+                  ? "border-[var(--border-active)] bg-white/15"
+                  : win.isOpen
+                    ? "border-white/10 bg-white/5 hover:bg-white/10"
+                    : "border-transparent hover:border-white/10 hover:bg-white/10"
+              }`}
             >
-              <AppGlyph id={app.id} color={app.accentColor} />
-              {isActive && (
+              <span style={{ color: app.accentColor }}>
+                <AppIcon id={app.id} className="h-[18px] w-[18px]" />
+              </span>
+              {win.isOpen && (
                 <span
-                  className="absolute bottom-0.5 h-[3px] w-4 rounded-full bg-[var(--accent-sky)]"
+                  className={`absolute bottom-0.5 h-[3px] rounded-full transition-all ${
+                    isActive
+                      ? "w-4 bg-[var(--accent-sky)]"
+                      : "w-1.5 bg-[var(--text-secondary)]"
+                  }`}
                   aria-hidden="true"
                 />
               )}
@@ -109,11 +132,11 @@ export function Taskbar({ activeAppId = null }: TaskbarProps) {
       </nav>
 
       <div
-        className="flex w-32 flex-col items-end justify-center leading-tight"
+        className="flex w-36 flex-col items-end justify-center leading-tight"
         suppressHydrationWarning
       >
         <span className="text-[11px] font-medium text-[var(--text-primary)]">
-          {clock ? clock.time : "--:--"}
+          {clock ? `${clock.time} IST` : "--:-- IST"}
         </span>
         <span className="text-[10px] text-[var(--text-muted)]">
           {clock ? clock.date : "--/--/----"}

@@ -30,11 +30,13 @@ export const metadata: Metadata = {
     title: PORTFOLIO_PROFILE.title,
     description: PORTFOLIO_PROFILE.description,
     siteName: PORTFOLIO_PROFILE.osName,
+    images: [{ url: "/api/og?app=home", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: PORTFOLIO_PROFILE.title,
     description: PORTFOLIO_PROFILE.description,
+    images: ["/api/og?app=home"],
   },
 };
 
@@ -52,8 +54,18 @@ const jsonLd = {
       url: PORTFOLIO_PROFILE.url,
       jobTitle: PORTFOLIO_PROFILE.role,
       description: PORTFOLIO_PROFILE.bio,
+      affiliation: {
+        "@type": "CollegeOrUniversity",
+        name: `${PORTFOLIO_PROFILE.institution}, ${PORTFOLIO_PROFILE.university}`,
+      },
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Howrah / Kolkata",
+        addressRegion: "West Bengal",
+        addressCountry: "IN",
+      },
       sameAs: [PORTFOLIO_PROFILE.githubUrl, PORTFOLIO_PROFILE.linkedinUrl],
-      knowsAbout: PORTFOLIO_PROFILE.skills,
+      knowsAbout: PORTFOLIO_PROFILE.allSkills,
     },
     {
       "@type": "WebSite",
