@@ -40,6 +40,38 @@ export async function generateMetadata({
 
   const head = slug[0].toLowerCase();
 
+  if (head === "explorer") {
+    return {
+      title: "File Explorer",
+      description: `Browse ${PORTFOLIO_PROFILE.name}'s projects, documents, and certifications inside Windows 11 File Explorer.`,
+      openGraph: {
+        title: `File Explorer | ${PORTFOLIO_PROFILE.name}`,
+        description: `Projects, Documents & Certifications inside SayantanOS.`,
+        images: [{ url: "/api/og?app=projects", width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        images: ["/api/og?app=projects"],
+      },
+    };
+  }
+
+  if (head === "documents" && !slug[1]) {
+    return {
+      title: "Documents",
+      description: `Browse ${PORTFOLIO_PROFILE.name}'s Resume and certificate PDFs inside File Explorer.`,
+      openGraph: {
+        title: `Documents | ${PORTFOLIO_PROFILE.name}`,
+        description: `Resume and certification PDF documents on SayantanOS.`,
+        images: [{ url: "/api/og?app=reader", width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        images: ["/api/og?app=reader"],
+      },
+    };
+  }
+
   if (head === "resume") {
     return {
       title: "Resume",

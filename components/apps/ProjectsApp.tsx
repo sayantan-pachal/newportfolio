@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DOCUMENTS,
   getProjectBySlug,
@@ -11,18 +11,20 @@ import {
   type ProjectSummary,
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
-import { AppIcon } from "@/components/os/AppIcon";
+import { AppIcon, PdfFileIcon } from "@/components/os/AppIcon";
+import { FluentSelect } from "@/components/ui/FluentSelect";
 
 type ViewMode = "details" | "tiles";
 type SortMode = "featured" | "name" | "category";
-type ExplorerSection =
-  | "All"
+type ExplorerFolder =
+  | "home"
+  | "this-pc"
+  | "projects"
   | ProjectCategory
-  | "Documents"
-  | "Certifications";
+  | "documents"
+  | "certifications";
 
-const PROJECT_CATEGORIES: ("All" | ProjectCategory)[] = [
-  "All",
+const PROJECT_CATEGORIES: ProjectCategory[] = [
   "Full-Stack",
   "Systems & 3D",
   "Hackathons",
@@ -57,17 +59,6 @@ function FolderGlyph({
   );
 }
 
-function PdfGlyph({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-[4px] bg-[#E1251B] px-1 font-mono text-[8px] font-bold text-white ${className}`}
-      aria-hidden="true"
-    >
-      PDF
-    </span>
-  );
-}
-
 function projectAccentColor(category: ProjectCategory): string {
   if (category === "Systems & 3D") return "#38bdf8";
   if (category === "Hackathons") return "#a78bfa";
@@ -75,32 +66,146 @@ function projectAccentColor(category: ProjectCategory): string {
   return "#f5b82e";
 }
 
+function folderLabel(folder: ExplorerFolder): string {
+  switch (folder) {
+    case "home":
+      return "Home";
+    case "this-pc":
+      return "This PC";
+    case "projects":
+      return "Projects";
+    case "documents":
+      return "Documents";
+    case "certifications":
+      return "Certifications";
+    default:
+      return folder;
+  }
+}
+
 export function ProjectsApp() {
-  const { windows, pushRoute, handleBack, openApp, openDocument, goHome } =
+  const { windows, pushRoute, handleBack, openApp, openDocument } =
     useWindowManager();
   const routeStack = windows.projects.routeStack;
-  const activeSlug = routeStack[routeStack.length - 1] ?? "";
-  const selectedCaseStudy = activeSlug ? getProjectBySlug(activeSlug) : undefined;
+  const routeTop = routeStack[routeStack.length - 1] ?? "";
+  const selectedCaseStudy =
+    routeTop && !["home", "this-pc", "documents", "certifications"].includes(routeTop)
+      ? getProjectBySlug(routeTop)
+      : undefined;
 
-  const [section, setSection] = useState<ExplorerSection>("All");
+  const initialFolder: ExplorerFolder =
+    routeTop === "home"
+      ? "home"
+      : routeTop === "documents"
+        ? "documents"
+        : routeTop === "certifications"
+          ? "certifications"
+          : routeTop === "this-pc"
+            ? "this-pc"
+            : "projects";
+
+  const [folder, setFolder] = useState<ExplorerFolder>(initialFolder);
+  const [folderHistory, setFolderHistory] = useState<ExplorerFolder[]>([
+    initialFolder,
+  ]);
+  const [forwardStack, setForwardStack] = useState<
+    Array<{ kind: "folder"; folder: ExplorerFolder } | { kind: "project"; slug: string }>
+  >([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("featured");
   const [viewMode, setViewMode] = useState<ViewMode>("details");
   const [showPreview, setShowPreview] = useState(true);
   const [selectedSlug, setSelectedSlug] = useState<string>(PROJECTS[0].slug);
   const [selectedDocId, setSelectedDocId] = useState<string>(RESUME_DOC_ID);
-  const [forwardStack, setForwardStack] = useState<string[]>([]);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  const isDocSection = section === "Documents" || section === "Certifications";
+  // Keep folder in sync when navigated externally via /explorer, /documents, /projects
+  useEffect(() => {
+    if (routeTop === "home" || routeTop === "documents" || routeTop === "certifications" || routeTop === "this-pc") {
+      setFolder(routeTop);
+    } else if (routeTop === "") {
+      setFolder((prev) => (prev === "home" || prev === "documents" ? "projects" : prev));
+    }
+  }, [routeTop]);
+
+  const isDocFolder = folder === "documents" || folder === "certifications";
+  const isProjectFolder =
+    folder === "projects" || PROJECT_CATEGORIES.includes(folder as ProjectCategory);
+
+  const navigateFolder = (next: ExplorerFolder) => {
+    if (selectedCaseStudy) {
+      handleBack();
+    }
+    setForwardStack([]);
+    setFolder(next);
+    setFolderHistory((prev) =>
+      prev[prev.length - 1] === next ? prev : [...prev, next]
+    );
+    if (next === "home") pushRoute("projects", "home");
+    else if (next === "documents") pushRoute("projects", "documents");
+    else if (next === "certifications") pushRoute("projects", "certifications");
+    else if (next === "this-pc") pushRoute("projects", "this-pc");
+    else pushRoute("projects", "");
+  };
+
+  const openCaseStudy = (slug: string) => {
+    setForwardStack([]);
+    setSelectedSlug(slug);
+    pushRoute("projects", slug);
+  };
+
+  const navigateBack = () => {
+    if (selectedCaseStudy) {
+      setForwardStack((prev) => [
+        { kind: "project", slug: selectedCaseStudy.slug },
+        ...prev,
+      ]);
+      handleBack();
+      return;
+    }
+    if (folderHistory.length > 1) {
+      const current = folderHistory[folderHistory.length - 1];
+      const previous = folderHistory[folderHistory.length - 2];
+      setForwardStack((prev) => [{ kind: "folder", folder: current }, ...prev]);
+      setFolderHistory((prev) => prev.slice(0, -1));
+      setFolder(previous);
+    }
+  };
+
+  const navigateForward = () => {
+    if (forwardStack.length === 0) return;
+    const [next, ...rest] = forwardStack;
+    setForwardStack(rest);
+    if (next.kind === "project") {
+      setSelectedSlug(next.slug);
+      pushRoute("projects", next.slug);
+    } else {
+      setFolder(next.folder);
+      setFolderHistory((prev) => [...prev, next.folder]);
+    }
+  };
+
+  const navigateUp = () => {
+    if (selectedCaseStudy) {
+      handleBack();
+      return;
+    }
+    if (PROJECT_CATEGORIES.includes(folder as ProjectCategory)) {
+      navigateFolder("projects");
+    } else if (folder === "projects" || folder === "documents" || folder === "certifications") {
+      navigateFolder("this-pc");
+    } else if (folder === "this-pc") {
+      navigateFolder("home");
+    }
+  };
 
   const filteredProjects = useMemo(() => {
-    if (isDocSection) return [];
+    if (!isProjectFolder) return [];
     const q = searchQuery.trim().toLowerCase();
     let list =
-      section === "All"
+      folder === "projects"
         ? PROJECTS
-        : PROJECTS.filter((p) => p.category === section);
+        : PROJECTS.filter((p) => p.category === folder);
 
     if (q) {
       list = list.filter(
@@ -120,13 +225,13 @@ export function ProjectsApp() {
       sorted.sort((a, b) => a.category.localeCompare(b.category));
     }
     return sorted;
-  }, [isDocSection, section, searchQuery, sortBy]);
+  }, [isProjectFolder, folder, searchQuery, sortBy]);
 
   const filteredDocs = useMemo(() => {
-    if (!isDocSection) return [];
+    if (!isDocFolder) return [];
     const q = searchQuery.trim().toLowerCase();
     let list =
-      section === "Certifications"
+      folder === "certifications"
         ? DOCUMENTS.filter((d) => d.category === "certification")
         : DOCUMENTS;
 
@@ -139,85 +244,71 @@ export function ProjectsApp() {
       );
     }
     return list;
-  }, [isDocSection, section, searchQuery]);
+  }, [isDocFolder, folder, searchQuery]);
+
+  const homeFolders: Array<{ id: ExplorerFolder; title: string; meta: string; color: string }> = [
+    { id: "projects", title: "Projects", meta: `${PROJECTS.length} items`, color: "#f5b82e" },
+    { id: "documents", title: "Documents", meta: `${DOCUMENTS.length} PDF files`, color: "#38bdf8" },
+    {
+      id: "certifications",
+      title: "Certifications",
+      meta: `${DOCUMENTS.filter((d) => d.category === "certification").length} certificates`,
+      color: "#a78bfa",
+    },
+    { id: "this-pc", title: "This PC", meta: "Portfolio folders & specs", color: "#60cdff" },
+  ];
 
   const activePreview: ProjectSummary | undefined = useMemo(() => {
-    if (isDocSection) return undefined;
-    if (selectedCaseStudy) return selectedCaseStudy;
+    if (!isProjectFolder || selectedCaseStudy) return undefined;
     return (
       filteredProjects.find((p) => p.slug === selectedSlug) ??
       filteredProjects[0]
     );
-  }, [filteredProjects, isDocSection, selectedCaseStudy, selectedSlug]);
+  }, [filteredProjects, isProjectFolder, selectedCaseStudy, selectedSlug]);
 
   const activeDocPreview: DocumentItem | undefined = useMemo(() => {
-    if (!isDocSection) return undefined;
-    return (
-      filteredDocs.find((d) => d.id === selectedDocId) ?? filteredDocs[0]
-    );
-  }, [filteredDocs, isDocSection, selectedDocId]);
+    if (!isDocFolder) return undefined;
+    return filteredDocs.find((d) => d.id === selectedDocId) ?? filteredDocs[0];
+  }, [filteredDocs, isDocFolder, selectedDocId]);
 
-  const openCaseStudy = (slug: string) => {
-    setForwardStack([]);
-    setSelectedSlug(slug);
-    pushRoute("projects", slug);
-  };
-
-  const navigateBack = () => {
-    if (selectedCaseStudy) {
-      setForwardStack((prev) => [selectedCaseStudy.slug, ...prev]);
-      handleBack();
-    } else if (section !== "All") {
-      setSection("All");
-    }
-  };
-
-  const navigateForward = () => {
-    if (forwardStack.length === 0) return;
-    const [next, ...rest] = forwardStack;
-    setForwardStack(rest);
-    pushRoute("projects", next);
-  };
-
-  const canGoBack = Boolean(selectedCaseStudy) || section !== "All";
+  const canGoBack = Boolean(selectedCaseStudy) || folderHistory.length > 1;
   const canGoForward = forwardStack.length > 0;
-  const itemCount = isDocSection ? filteredDocs.length : filteredProjects.length;
+  const canGoUp = Boolean(selectedCaseStudy) || folder !== "home";
+
+  const statusCount = selectedCaseStudy
+    ? 1
+    : folder === "home"
+      ? homeFolders.length + DOCUMENTS.slice(0, 4).length
+      : folder === "this-pc"
+        ? 3
+        : isDocFolder
+          ? filteredDocs.length
+          : filteredProjects.length;
+
+  const activeTabTitle = selectedCaseStudy
+    ? selectedCaseStudy.title
+    : folderLabel(folder);
 
   return (
     <div className="flex h-full flex-col bg-[var(--os-surface-content)] text-[var(--os-text-primary)]">
-      {/* Top Explorer Tab Strip */}
+      {/* Top Windows 11 File Explorer Tab Strip */}
       <div className="flex h-9 shrink-0 items-end gap-1 border-b border-[var(--os-border-subtle)] bg-[var(--os-surface-titlebar)] px-2 pt-1.5">
-        <div className="flex h-full min-w-[155px] max-w-[220px] items-center gap-2 rounded-t-[7px] border border-b-0 border-[var(--os-border)] bg-[var(--os-surface-content)] px-3 text-[12px] font-medium text-[var(--os-text-primary)]">
-          <FolderGlyph
-            color={isDocSection ? "#FA0F00" : "#f5b82e"}
-            className="h-3.5 w-3.5 shrink-0"
-          />
-          <span className="truncate">
-            {selectedCaseStudy
-              ? selectedCaseStudy.title
-              : section === "All"
-                ? "Projects"
-                : section}
-          </span>
+        <div className="flex h-full min-w-[155px] max-w-[230px] items-center gap-2 rounded-t-[7px] border border-b-0 border-[var(--os-border)] bg-[var(--os-surface-content)] px-3 text-[12px] font-medium text-[var(--os-text-primary)]">
+          <FolderGlyph className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{activeTabTitle}</span>
         </div>
 
         <button
           type="button"
-          onClick={() => openApp("github")}
-          title="Open GitHub"
-          aria-label="New tab — Open GitHub"
+          onClick={() => navigateFolder("home")}
+          title="Open Home"
+          aria-label="New tab — Home"
           className="mb-1 flex h-6 w-6 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
         >
-          +
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openApp("reader")}
-          className="mb-1 hidden items-center gap-1.5 rounded-[5px] px-2.5 py-0.5 text-[11px] text-[var(--os-text-muted)] transition-colors hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)] sm:inline-flex"
-        >
-          <AppIcon id="reader" className="h-3.5 w-3.5" />
-          <span>Acrobat Reader</span>
+          <svg viewBox="0 0 12 12" className="h-3 w-3 stroke-current" strokeWidth="1.4" aria-hidden="true">
+            <line x1="6" y1="1.5" x2="6" y2="10.5" />
+            <line x1="1.5" y1="6" x2="10.5" y2="6" />
+          </svg>
         </button>
       </div>
 
@@ -231,7 +322,10 @@ export function ProjectsApp() {
             aria-label="Back"
             className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover-strong)] disabled:opacity-35"
           >
-            ←
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="13" y1="8" x2="3" y2="8" />
+              <polyline points="7 4 3 8 7 12" />
+            </svg>
           </button>
           <button
             type="button"
@@ -240,16 +334,22 @@ export function ProjectsApp() {
             aria-label="Forward"
             className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover-strong)] disabled:opacity-35"
           >
-            →
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="3" y1="8" x2="13" y2="8" />
+              <polyline points="9 4 13 8 9 12" />
+            </svg>
           </button>
           <button
             type="button"
-            onClick={navigateBack}
-            disabled={!canGoBack}
+            onClick={navigateUp}
+            disabled={!canGoUp}
             aria-label="Up"
             className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover-strong)] disabled:opacity-35"
           >
-            ↑
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="8" y1="13" x2="8" y2="3" />
+              <polyline points="4 7 8 3 12 7" />
+            </svg>
           </button>
           <button
             type="button"
@@ -257,40 +357,63 @@ export function ProjectsApp() {
             aria-label="Refresh"
             className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover-strong)]"
           >
-            ↻
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M13 8a5 5 0 1 1-1.5-3.5" />
+              <polyline points="11.5 2 11.5 4.8 8.7 4.8" />
+            </svg>
           </button>
         </div>
 
-        {/* Breadcrumb Address Bar */}
+        {/* Clickable Breadcrumb Address Bar */}
         <div className="fluent-input flex h-7 min-w-[180px] flex-1 items-center gap-1 overflow-x-auto rounded-[6px] px-2.5 text-[11px]">
           <button
             type="button"
-            onClick={() => openApp("about")}
+            onClick={() => navigateFolder("home")}
             className="shrink-0 text-[var(--os-text-muted)] hover:text-[var(--os-text-primary)]"
           >
-            This PC
+            Home
           </button>
-          <span className="text-[var(--os-text-muted)]">›</span>
-          <span className="shrink-0 text-[var(--os-text-muted)]">Portfolio</span>
-          <span className="text-[var(--os-text-muted)]">›</span>
-          <button
-            type="button"
-            onClick={() => {
-              if (selectedCaseStudy) handleBack();
-              setSection("All");
-            }}
-            className="shrink-0 font-medium text-[var(--os-text-primary)] hover:underline"
-          >
-            {isDocSection ? section : "Projects"}
-          </button>
-          {section !== "All" && !isDocSection && !selectedCaseStudy && (
+          {folder !== "home" && (
             <>
               <span className="text-[var(--os-text-muted)]">›</span>
-              <span className="shrink-0 font-medium text-[var(--os-accent)]">
-                {section}
-              </span>
+              <button
+                type="button"
+                onClick={() => navigateFolder("this-pc")}
+                className="shrink-0 text-[var(--os-text-muted)] hover:text-[var(--os-text-primary)]"
+              >
+                This PC
+              </button>
             </>
           )}
+          {folder !== "home" && folder !== "this-pc" && (
+            <>
+              <span className="text-[var(--os-text-muted)]">›</span>
+              <button
+                type="button"
+                onClick={() =>
+                  navigateFolder(
+                    PROJECT_CATEGORIES.includes(folder as ProjectCategory)
+                      ? "projects"
+                      : folder
+                  )
+                }
+                className="shrink-0 font-medium text-[var(--os-text-primary)] hover:underline"
+              >
+                {PROJECT_CATEGORIES.includes(folder as ProjectCategory)
+                  ? "Projects"
+                  : folderLabel(folder)}
+              </button>
+            </>
+          )}
+          {PROJECT_CATEGORIES.includes(folder as ProjectCategory) &&
+            !selectedCaseStudy && (
+              <>
+                <span className="text-[var(--os-text-muted)]">›</span>
+                <span className="shrink-0 font-medium text-[var(--os-accent)]">
+                  {folder}
+                </span>
+              </>
+            )}
           {selectedCaseStudy && (
             <>
               <span className="text-[var(--os-text-muted)]">›</span>
@@ -301,11 +424,13 @@ export function ProjectsApp() {
           )}
         </div>
 
+        {/* Search Input */}
         <div className="relative flex w-44 shrink-0 items-center sm:w-52">
           <svg
             viewBox="0 0 16 16"
-            className="pointer-events-none absolute left-2.5 h-3 w-3 fill-none stroke-[var(--os-text-muted)]"
+            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 fill-none stroke-[var(--os-text-muted)]"
             strokeWidth="1.5"
+            strokeLinecap="round"
             aria-hidden="true"
           >
             <circle cx="7" cy="7" r="4.5" />
@@ -315,9 +440,9 @@ export function ProjectsApp() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isDocSection ? "Search Documents" : "Search Projects"}
-            aria-label="Search Explorer"
-            className="fluent-input h-7 w-full rounded-[6px] pl-7 pr-2.5 text-[11px]"
+            placeholder={`Search ${folderLabel(folder)}`}
+            aria-label="Search File Explorer"
+            className="fluent-input h-7 w-full rounded-[6px] pl-8 pr-2.5 text-[11px]"
           />
         </div>
       </div>
@@ -325,283 +450,196 @@ export function ProjectsApp() {
       {/* Command Toolbar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] px-3 py-1.5 text-[11px]">
         <div className="flex flex-wrap items-center gap-2">
-          {!isDocSection && (
-            <label className="inline-flex items-center gap-1.5 text-[var(--os-text-secondary)]">
+          {isProjectFolder && !selectedCaseStudy && (
+            <div className="inline-flex items-center gap-1.5 text-[var(--os-text-secondary)]">
               <span className="hidden sm:inline">Sort</span>
-              <select
+              <FluentSelect<SortMode>
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="fluent-input rounded-[5px] px-2 py-1 text-[11px]"
-              >
-                <option value="featured">Featured</option>
-                <option value="name">Name</option>
-                <option value="category">Category</option>
-              </select>
-            </label>
+                onChange={setSortBy}
+                ariaLabel="Sort projects"
+                size="sm"
+                className="min-w-[112px]"
+                options={[
+                  { value: "featured", label: "Featured" },
+                  { value: "name", label: "Name" },
+                  { value: "category", label: "Category" },
+                ]}
+              />
+            </div>
           )}
 
-          <div className="inline-flex items-center rounded-[5px] border border-[var(--os-border)] bg-[var(--os-surface-card)] p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("details")}
-              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors ${
-                viewMode === "details"
-                  ? "bg-[var(--os-accent)] text-white"
-                  : "text-[var(--os-text-secondary)] hover:text-[var(--os-text-primary)]"
-              }`}
-            >
-              Details
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("tiles")}
-              className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors ${
-                viewMode === "tiles"
-                  ? "bg-[var(--os-accent)] text-white"
-                  : "text-[var(--os-text-secondary)] hover:text-[var(--os-text-primary)]"
-              }`}
-            >
-              Tiles
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1 md:hidden">
-            {PROJECT_CATEGORIES.map((cat) => (
+          {(isProjectFolder || isDocFolder) && !selectedCaseStudy && (
+            <div className="inline-flex items-center rounded-[5px] border border-[var(--os-border)] bg-[var(--os-surface-card)] p-0.5">
               <button
-                key={cat}
                 type="button"
-                onClick={() => {
-                  if (selectedCaseStudy) handleBack();
-                  setSection(cat);
-                }}
-                className={`rounded-[5px] border px-2 py-0.5 text-[10px] font-medium ${
-                  section === cat
-                    ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)]"
-                    : "border-transparent text-[var(--os-text-secondary)]"
+                onClick={() => setViewMode("details")}
+                className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors ${
+                  viewMode === "details"
+                    ? "bg-[var(--os-accent)] text-white"
+                    : "text-[var(--os-text-secondary)] hover:text-[var(--os-text-primary)]"
                 }`}
               >
-                {cat}
+                Details
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setSection("Documents")}
-              className={`rounded-[5px] border px-2 py-0.5 text-[10px] font-medium ${
-                isDocSection
-                  ? "border-[#FA0F00]/50 bg-[#FA0F00]/15"
-                  : "border-transparent text-[var(--os-text-secondary)]"
-              }`}
-            >
-              PDFs
-            </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("tiles")}
+                className={`rounded-[4px] px-2 py-0.5 font-medium transition-colors ${
+                  viewMode === "tiles"
+                    ? "bg-[var(--os-accent)] text-white"
+                    : "text-[var(--os-text-secondary)] hover:text-[var(--os-text-primary)]"
+                }`}
+              >
+                Tiles
+              </button>
+            </div>
+          )}
+
+          {/* Mobile horizontal folder switcher */}
+          <div className="flex flex-wrap items-center gap-1 md:hidden">
+            {(["home", "projects", "documents", "certifications"] as ExplorerFolder[]).map(
+              (f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => navigateFolder(f)}
+                  className={`rounded-[5px] border px-2 py-0.5 text-[10px] font-medium ${
+                    folder === f
+                      ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)]"
+                      : "border-transparent text-[var(--os-text-secondary)]"
+                  }`}
+                >
+                  {folderLabel(f)}
+                </button>
+              )
+            )}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowPreview((p) => !p)}
-          className={`hidden items-center gap-1.5 rounded-[5px] border px-2.5 py-1 text-[11px] font-medium transition-colors lg:inline-flex ${
-            showPreview
-              ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
-              : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-secondary)]"
-          }`}
-        >
-          <span>Preview</span>
-        </button>
+        {(isProjectFolder || isDocFolder) && !selectedCaseStudy && (
+          <button
+            type="button"
+            onClick={() => setShowPreview((p) => !p)}
+            className={`hidden items-center gap-1.5 rounded-[5px] border px-2.5 py-1 text-[11px] font-medium transition-colors lg:inline-flex ${
+              showPreview
+                ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
+                : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-secondary)]"
+            }`}
+          >
+            <span>Preview</span>
+          </button>
+        )}
       </div>
 
       {/* 3-Pane Explorer Body */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Navigation Rail */}
+        {/* Left Navigation Sidebar */}
         <aside className="hidden w-[192px] shrink-0 flex-col gap-3 overflow-auto border-r border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] p-2.5 text-[12px] md:flex">
-          <div>
-            <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
-              Quick access
-            </p>
-            <div className="space-y-0.5">
-              <button
-                type="button"
-                onClick={goHome}
-                className="flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
-              >
-                <span className="inline-flex h-4 w-4 items-center justify-center text-[11px]">
-                  🖥
-                </span>
-                <span>Desktop</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openDocument(RESUME_DOC_ID)}
-                className="flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
-              >
-                <PdfGlyph className="h-4 text-[7px]" />
-                <span>Resume.pdf</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedCaseStudy) handleBack();
-                  setSection("Documents");
-                }}
-                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
-                  section === "Documents"
-                    ? "border-[#FA0F00]/40 bg-[#FA0F00]/12 font-medium text-[var(--os-text-primary)]"
-                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
-                }`}
-              >
-                <FolderGlyph color="#FA0F00" className="h-4 w-4 shrink-0" />
-                <span>Documents ({DOCUMENTS.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedCaseStudy) handleBack();
-                  setSection("Certifications");
-                }}
-                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
-                  section === "Certifications"
-                    ? "border-[#FA0F00]/40 bg-[#FA0F00]/12 font-medium text-[var(--os-text-primary)]"
-                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
-                }`}
-              >
-                <FolderGlyph color="#e11d48" className="h-4 w-4 shrink-0" />
-                <span>Certifications</span>
-              </button>
-            </div>
+          <div className="space-y-0.5">
+            {(["home", "this-pc"] as ExplorerFolder[]).map((f) => {
+              const active = !selectedCaseStudy && folder === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => navigateFolder(f)}
+                  className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left transition-colors ${
+                    active
+                      ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
+                      : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
+                  }`}
+                >
+                  {f === "this-pc" ? (
+                    <AppIcon id="about" className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 fill-none stroke-[#60cdff]" strokeWidth="1.4" aria-hidden="true">
+                      <path d="M2 7.2 8 2.2l6 5v6.1a.9.9 0 0 1-.9.9H2.9a.9.9 0 0 1-.9-.9z" />
+                    </svg>
+                  )}
+                  <span>{folderLabel(f)}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="h-px bg-[var(--os-border-subtle)]" />
 
           <div>
             <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
-              Projects
+              Folders
             </p>
             <div className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => navigateFolder("projects")}
+                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
+                  !selectedCaseStudy && folder === "projects"
+                    ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
+                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
+                }`}
+              >
+                <FolderGlyph color="#f5b82e" className="h-4 w-4 shrink-0" />
+                <span>Projects</span>
+              </button>
+
               {PROJECT_CATEGORIES.map((cat) => {
-                const active = !selectedCaseStudy && section === cat;
+                const active = !selectedCaseStudy && folder === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => {
-                      if (selectedCaseStudy) handleBack();
-                      setSection(cat);
-                    }}
-                    className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left transition-colors ${
+                    onClick={() => navigateFolder(cat)}
+                    className={`flex w-full items-center gap-2 rounded-[5px] border py-1.5 pl-5 pr-2 text-left text-[11.5px] transition-colors ${
                       active
                         ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
                         : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
                     }`}
                   >
                     <FolderGlyph
-                      color={
-                        cat === "All"
-                          ? "#f5b82e"
-                          : projectAccentColor(cat as ProjectCategory)
-                      }
-                      className="h-4 w-4 shrink-0"
+                      color={projectAccentColor(cat)}
+                      className="h-3.5 w-3.5 shrink-0"
                     />
                     <span className="truncate">{cat}</span>
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => navigateFolder("documents")}
+                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
+                  !selectedCaseStudy && folder === "documents"
+                    ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
+                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
+                }`}
+              >
+                <FolderGlyph color="#38bdf8" className="h-4 w-4 shrink-0" />
+                <span>Documents</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateFolder("certifications")}
+                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
+                  !selectedCaseStudy && folder === "certifications"
+                    ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
+                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
+                }`}
+              >
+                <FolderGlyph color="#a78bfa" className="h-4 w-4 shrink-0" />
+                <span>Certifications</span>
+              </button>
             </div>
-          </div>
-
-          <div className="h-px bg-[var(--os-border-subtle)]" />
-
-          <div className="space-y-0.5">
-            <button
-              type="button"
-              onClick={() => openApp("about")}
-              className="flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
-            >
-              <AppIcon id="about" className="h-4 w-4 shrink-0" />
-              <span>This PC</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => openApp("github")}
-              className="flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
-            >
-              <AppIcon id="github" className="h-4 w-4 shrink-0" />
-              <span>GitHub</span>
-            </button>
           </div>
         </aside>
 
-        {/* Center Main Content Pane */}
+        {/* Center Content Pane */}
         <div
-          key={refreshTick}
+          key={`${folder}-${refreshTick}`}
           className="min-w-0 flex-1 overflow-auto p-3 sm:p-4"
         >
-          {isDocSection ? (
-            /* Documents & Certifications PDFs View */
-            <div className="w-full overflow-x-auto">
-              <table className="w-full border-collapse text-left text-[12px]">
-                <thead>
-                  <tr className="border-b border-[var(--os-border-subtle)] text-[11px] font-medium text-[var(--os-text-muted)]">
-                    <th className="py-1.5 pl-2 pr-3 font-medium">Name</th>
-                    <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">
-                      Issuer
-                    </th>
-                    <th className="hidden py-1.5 pr-3 font-medium md:table-cell">
-                      Date
-                    </th>
-                    <th className="py-1.5 pr-2 font-medium">Size</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--os-border-subtle)]/60">
-                  {filteredDocs.map((doc) => {
-                    const isSelected = activeDocPreview?.id === doc.id;
-                    return (
-                      <tr
-                        key={doc.id}
-                        tabIndex={0}
-                        onClick={() => setSelectedDocId(doc.id)}
-                        onDoubleClick={() => openDocument(doc.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") openDocument(doc.id);
-                        }}
-                        className={`cursor-pointer select-none outline-none transition-colors ${
-                          isSelected
-                            ? "bg-[#FA0F00]/15 text-[var(--os-text-primary)]"
-                            : "hover:bg-[var(--os-hover)]"
-                        }`}
-                      >
-                        <td className="py-2 pl-2 pr-3">
-                          <div className="flex items-center gap-2.5">
-                            <PdfGlyph className="h-5 text-[8px]" />
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">
-                                {doc.title}
-                              </p>
-                              <p className="truncate text-[10px] text-[var(--os-text-muted)]">
-                                {doc.fileName}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="hidden whitespace-nowrap py-2 pr-3 text-[var(--os-text-secondary)] sm:table-cell">
-                          {doc.issuer ?? "—"}
-                        </td>
-                        <td className="hidden whitespace-nowrap py-2 pr-3 text-[var(--os-text-muted)] md:table-cell">
-                          {doc.date ?? "—"}
-                        </td>
-                        <td className="whitespace-nowrap py-2 pr-2 font-mono text-[11px] text-[var(--os-text-muted)]">
-                          {doc.sizeLabel ?? "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              <p className="mt-3 px-2 text-[11px] text-[var(--os-text-muted)]">
-                Double-click any PDF (or click Open in Adobe Acrobat) to open it as a tab inside Acrobat Reader.
-              </p>
-            </div>
-          ) : selectedCaseStudy ? (
-            /* Case Study View */
+          {selectedCaseStudy ? (
+            /* Case Study View inside File Explorer */
             <div className="mx-auto flex max-w-3xl flex-col gap-5 py-1">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--os-border)] pb-3">
                 <button
@@ -697,6 +735,222 @@ export function ProjectsApp() {
                 )}
               </div>
             </div>
+          ) : folder === "home" ? (
+            /* Home View: Quick Access folders + Recent PDF files */
+            <div className="space-y-5">
+              <section>
+                <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
+                  Quick Access Folders
+                </h2>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {homeFolders.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateFolder(item.id)}
+                      className="fluent-card flex items-center gap-3 rounded-[8px] p-3 text-left transition-colors hover:border-[var(--os-accent)] hover:bg-[var(--os-hover)]"
+                    >
+                      <FolderGlyph
+                        color={item.color}
+                        className="h-8 w-8 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-[12px] font-semibold">
+                          {item.title}
+                        </p>
+                        <p className="truncate text-[10px] text-[var(--os-text-muted)]">
+                          {item.meta}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
+                  Recent PDF Documents
+                </h2>
+                <div className="overflow-x-auto rounded-[8px] border border-[var(--os-border-subtle)] bg-[var(--os-surface-card)]">
+                  <table className="w-full border-collapse text-left text-[12px]">
+                    <thead>
+                      <tr className="border-b border-[var(--os-border-subtle)] text-[11px] text-[var(--os-text-muted)]">
+                        <th className="py-1.5 pl-3 pr-3 font-medium">Name</th>
+                        <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">
+                          Type
+                        </th>
+                        <th className="py-1.5 pr-3 font-medium">Size</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--os-border-subtle)]/60">
+                      {DOCUMENTS.slice(0, 4).map((doc) => (
+                        <tr
+                          key={doc.id}
+                          onClick={() => {
+                            if (window.innerWidth < 768) openDocument(doc.id);
+                          }}
+                          onDoubleClick={() => openDocument(doc.id)}
+                          className="cursor-pointer transition-colors hover:bg-[var(--os-hover)]"
+                        >
+                          <td className="py-2 pl-3 pr-3">
+                            <div className="flex items-center gap-2.5">
+                              <PdfFileIcon className="h-5 w-4 shrink-0" />
+                              <span className="truncate font-medium">
+                                {doc.fileName}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="hidden py-2 pr-3 text-[11px] text-[var(--os-text-secondary)] sm:table-cell">
+                            Adobe Acrobat Document
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px] text-[var(--os-text-muted)]">
+                            {doc.sizeLabel}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          ) : folder === "this-pc" ? (
+            /* This PC View: Portfolio virtual folders */
+            <div className="space-y-4">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
+                Folders (3)
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {homeFolders
+                  .filter((f) => f.id !== "this-pc")
+                  .map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateFolder(item.id)}
+                      className="fluent-card flex items-center gap-3.5 rounded-[8px] p-4 text-left transition-colors hover:border-[var(--os-accent)]"
+                    >
+                      <FolderGlyph
+                        color={item.color}
+                        className="h-10 w-10 shrink-0"
+                      />
+                      <div>
+                        <p className="text-[13px] font-semibold">{item.title}</p>
+                        <p className="text-[11px] text-[var(--os-text-muted)]">
+                          {item.meta}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+              </div>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => openApp("about")}
+                  className="fluent-btn-secondary rounded-[6px] px-3 py-1.5 text-xs font-medium"
+                >
+                  Open System Properties (About Me)
+                </button>
+              </div>
+            </div>
+          ) : isDocFolder ? (
+            /* Documents & Certifications PDFs View */
+            viewMode === "details" ? (
+              <div className="w-full overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="border-b border-[var(--os-border-subtle)] text-[11px] font-medium text-[var(--os-text-muted)]">
+                      <th className="py-1.5 pl-2 pr-3 font-medium">Name</th>
+                      <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">
+                        Type
+                      </th>
+                      <th className="hidden py-1.5 pr-3 font-medium md:table-cell">
+                        Date
+                      </th>
+                      <th className="py-1.5 pr-2 font-medium">Size</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--os-border-subtle)]/60">
+                    {filteredDocs.map((doc) => {
+                      const isSelected = activeDocPreview?.id === doc.id;
+                      return (
+                        <tr
+                          key={doc.id}
+                          tabIndex={0}
+                          onClick={() => {
+                            setSelectedDocId(doc.id);
+                            if (window.innerWidth < 768) openDocument(doc.id);
+                          }}
+                          onDoubleClick={() => openDocument(doc.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") openDocument(doc.id);
+                          }}
+                          className={`cursor-pointer select-none outline-none transition-colors ${
+                            isSelected
+                              ? "bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
+                              : "hover:bg-[var(--os-hover)]"
+                          }`}
+                        >
+                          <td className="py-2 pl-2 pr-3">
+                            <div className="flex items-center gap-2.5">
+                              <PdfFileIcon className="h-5 w-4 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="truncate font-medium">
+                                  {doc.fileName}
+                                </p>
+                                <p className="truncate text-[10px] text-[var(--os-text-muted)]">
+                                  {doc.title}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-secondary)] sm:table-cell">
+                            Adobe Acrobat Document
+                          </td>
+                          <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-muted)] md:table-cell">
+                            {doc.date ?? "—"}
+                          </td>
+                          <td className="whitespace-nowrap py-2 pr-2 font-mono text-[11px] text-[var(--os-text-muted)]">
+                            {doc.sizeLabel ?? "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {filteredDocs.map((doc) => {
+                  const isSelected = activeDocPreview?.id === doc.id;
+                  return (
+                    <button
+                      key={doc.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDocId(doc.id);
+                        if (window.innerWidth < 768) openDocument(doc.id);
+                      }}
+                      onDoubleClick={() => openDocument(doc.id)}
+                      className={`flex flex-col items-center gap-2 rounded-[8px] border p-3 text-center transition-colors ${
+                        isSelected
+                          ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)]"
+                          : "border-[var(--os-border-subtle)] bg-[var(--os-surface-card)] hover:bg-[var(--os-hover)]"
+                      }`}
+                    >
+                      <PdfFileIcon className="h-11 w-9" />
+                      <div className="w-full min-w-0">
+                        <p className="truncate text-[12px] font-medium">
+                          {doc.fileName}
+                        </p>
+                        <p className="text-[10px] text-[var(--os-text-muted)]">
+                          {doc.sizeLabel}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )
           ) : viewMode === "details" ? (
             <div className="w-full overflow-x-auto">
               <table className="w-full border-collapse text-left text-[12px]">
@@ -719,7 +973,10 @@ export function ProjectsApp() {
                       <tr
                         key={project.slug}
                         tabIndex={0}
-                        onClick={() => setSelectedSlug(project.slug)}
+                        onClick={() => {
+                          setSelectedSlug(project.slug);
+                          if (window.innerWidth < 768) openCaseStudy(project.slug);
+                        }}
                         onDoubleClick={() => openCaseStudy(project.slug)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") openCaseStudy(project.slug);
@@ -764,7 +1021,10 @@ export function ProjectsApp() {
                   <button
                     key={project.slug}
                     type="button"
-                    onClick={() => setSelectedSlug(project.slug)}
+                    onClick={() => {
+                      setSelectedSlug(project.slug);
+                      if (window.innerWidth < 768) openCaseStudy(project.slug);
+                    }}
                     onDoubleClick={() => openCaseStudy(project.slug)}
                     className={`flex items-start gap-3 rounded-[8px] border p-3 text-left transition-colors ${
                       isSelected
@@ -803,170 +1063,179 @@ export function ProjectsApp() {
         </div>
 
         {/* Right Details / Preview Pane */}
-        {showPreview && !selectedCaseStudy && (activePreview || activeDocPreview) && (
-          <aside className="hidden w-[256px] shrink-0 flex-col gap-3.5 overflow-auto border-l border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] p-4 lg:flex">
-            {isDocSection && activeDocPreview ? (
-              <>
-                <div className="flex flex-col items-center gap-2 border-b border-[var(--os-border-subtle)] pb-3.5 text-center">
-                  <PdfGlyph className="h-12 w-12 rounded-[10px] text-xs" />
-                  <div>
-                    <h2 className="text-[13px] font-semibold leading-snug">
-                      {activeDocPreview.title}
-                    </h2>
-                    <p className="mt-0.5 text-[11px] text-[var(--os-text-muted)]">
-                      {activeDocPreview.sizeLabel} · {activeDocPreview.issuer}
-                    </p>
+        {showPreview &&
+          !selectedCaseStudy &&
+          (isProjectFolder || isDocFolder) &&
+          (activePreview || activeDocPreview) && (
+            <aside className="hidden w-[256px] shrink-0 flex-col gap-3.5 overflow-auto border-l border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] p-4 lg:flex">
+              {isDocFolder && activeDocPreview ? (
+                <>
+                  <div className="flex flex-col items-center gap-2 border-b border-[var(--os-border-subtle)] pb-3.5 text-center">
+                    <PdfFileIcon className="h-14 w-12" />
+                    <div>
+                      <h2 className="text-[13px] font-semibold leading-snug">
+                        {activeDocPreview.fileName}
+                      </h2>
+                      <p className="mt-0.5 text-[11px] text-[var(--os-text-muted)]">
+                        Adobe Acrobat Document · {activeDocPreview.sizeLabel}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                {activeDocPreview.description && (
-                  <p className="text-[12px] leading-relaxed text-[var(--os-text-secondary)]">
-                    {activeDocPreview.description}
+                  <p className="text-[12px] font-medium">
+                    {activeDocPreview.title}
                   </p>
-                )}
-                {activeDocPreview.credentialId && (
-                  <div className="text-[11px]">
-                    <span className="text-[var(--os-text-muted)]">
-                      Credential ID:
-                    </span>{" "}
-                    <span className="font-mono">
-                      {activeDocPreview.credentialId}
-                    </span>
-                  </div>
-                )}
-                <div className="mt-auto flex flex-col gap-1.5 border-t border-[var(--os-border-subtle)] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => openDocument(activeDocPreview.id)}
-                    className="w-full rounded-[6px] bg-[#FA0F00] py-1.5 text-center text-[11px] font-semibold text-white hover:bg-[#d80e00]"
-                  >
-                    Open in Adobe Acrobat
-                  </button>
-                  {activeDocPreview.verifyUrl && (
-                    <a
-                      href={activeDocPreview.verifyUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
-                    >
-                      Verify Credential ↗
-                    </a>
-                  )}
-                </div>
-              </>
-            ) : activePreview ? (
-              <>
-                <div className="flex flex-col items-center gap-2 border-b border-[var(--os-border-subtle)] pb-3.5 text-center">
-                  {activePreview.thumbnailUrl ? (
-                    <img
-                      src={activePreview.thumbnailUrl}
-                      alt={activePreview.title}
-                      className="h-28 w-full rounded-[6px] border border-[var(--os-border)] object-cover object-top"
-                    />
-                  ) : (
-                    <FolderGlyph
-                      color={projectAccentColor(activePreview.category)}
-                      className="h-14 w-14"
-                    />
-                  )}
-                  <div>
-                    <h2 className="text-[14px] font-semibold">
-                      {activePreview.title}
-                    </h2>
-                    <p className="text-[11px] text-[var(--os-text-muted)]">
-                      {activePreview.status}
+                  {activeDocPreview.description && (
+                    <p className="text-[11px] leading-relaxed text-[var(--os-text-secondary)]">
+                      {activeDocPreview.description}
                     </p>
+                  )}
+                  <div className="mt-auto flex flex-col gap-1.5 border-t border-[var(--os-border-subtle)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => openDocument(activeDocPreview.id)}
+                      className="fluent-btn-primary w-full rounded-[6px] py-1.5 text-center text-[11px] font-semibold"
+                    >
+                      Open
+                    </button>
+                    {activeDocPreview.verifyUrl && (
+                      <a
+                        href={activeDocPreview.verifyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
+                      >
+                        Verify Credential ↗
+                      </a>
+                    )}
                   </div>
-                </div>
-                <p className="text-[12px] leading-relaxed text-[var(--os-text-secondary)]">
-                  {activePreview.summary}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {activePreview.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="fluent-pill rounded-[4px] px-1.5 py-0.5 text-[10px]"
+                </>
+              ) : activePreview ? (
+                <>
+                  <div className="flex flex-col items-center gap-2 border-b border-[var(--os-border-subtle)] pb-3.5 text-center">
+                    {activePreview.thumbnailUrl ? (
+                      <img
+                        src={activePreview.thumbnailUrl}
+                        alt={activePreview.title}
+                        className="h-28 w-full rounded-[6px] border border-[var(--os-border)] object-cover object-top"
+                      />
+                    ) : (
+                      <FolderGlyph
+                        color={projectAccentColor(activePreview.category)}
+                        className="h-14 w-14"
+                      />
+                    )}
+                    <div>
+                      <h2 className="text-[14px] font-semibold">
+                        {activePreview.title}
+                      </h2>
+                      <p className="text-[11px] text-[var(--os-text-muted)]">
+                        {activePreview.status}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[12px] leading-relaxed text-[var(--os-text-secondary)]">
+                    {activePreview.summary}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activePreview.stack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="fluent-pill rounded-[4px] px-1.5 py-0.5 text-[10px]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-auto flex flex-col gap-1.5 border-t border-[var(--os-border-subtle)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => openCaseStudy(activePreview.slug)}
+                      className="fluent-btn-primary w-full rounded-[6px] py-1.5 text-center text-[11px] font-semibold"
                     >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-auto flex flex-col gap-1.5 border-t border-[var(--os-border-subtle)] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => openCaseStudy(activePreview.slug)}
-                    className="fluent-btn-primary w-full rounded-[6px] py-1.5 text-center text-[11px] font-semibold"
-                  >
-                    Open Case Study
-                  </button>
-                  {activePreview.liveUrl && (
-                    <a
-                      href={activePreview.liveUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
-                    >
-                      Live Site ↗
-                    </a>
-                  )}
-                  {activePreview.githubUrl && (
-                    <a
-                      href={activePreview.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
-                    >
-                      GitHub Repo ↗
-                    </a>
-                  )}
-                </div>
-              </>
-            ) : null}
-          </aside>
-        )}
+                      Open Case Study
+                    </button>
+                    {activePreview.liveUrl && (
+                      <a
+                        href={activePreview.liveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
+                      >
+                        Live Site ↗
+                      </a>
+                    )}
+                    {activePreview.githubUrl && (
+                      <a
+                        href={activePreview.githubUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
+                      >
+                        GitHub Repo ↗
+                      </a>
+                    )}
+                  </div>
+                </>
+              ) : null}
+            </aside>
+          )}
       </div>
 
       {/* Bottom File Explorer Status Bar */}
       <div className="flex h-7 shrink-0 items-center justify-between border-t border-[var(--os-border-subtle)] bg-[var(--os-surface-titlebar)] px-3 text-[11px] text-[var(--os-text-muted)]">
         <div className="flex items-center gap-2">
           <span>
-            {itemCount} item{itemCount === 1 ? "" : "s"}
+            {statusCount} item{statusCount === 1 ? "" : "s"}
           </span>
-          {!selectedCaseStudy && (activePreview || activeDocPreview) && (
-            <>
-              <span>|</span>
-              <span>1 item selected</span>
-            </>
-          )}
+          {(isProjectFolder || isDocFolder) &&
+            !selectedCaseStudy &&
+            (activePreview || activeDocPreview) && (
+              <>
+                <span>|</span>
+                <span>1 item selected</span>
+              </>
+            )}
         </div>
 
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setViewMode("details")}
-            title="Details view"
-            aria-label="Details view"
-            className={`flex h-5 w-6 items-center justify-center rounded-[3px] ${
-              viewMode === "details"
-                ? "bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
-                : "hover:bg-[var(--os-hover-strong)]"
-            }`}
-          >
-            ≡
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("tiles")}
-            title="Tiles view"
-            aria-label="Tiles view"
-            className={`flex h-5 w-6 items-center justify-center rounded-[3px] ${
-              viewMode === "tiles"
-                ? "bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
-                : "hover:bg-[var(--os-hover-strong)]"
-            }`}
-          >
-            ⊞
-          </button>
-        </div>
+        {(isProjectFolder || isDocFolder) && !selectedCaseStudy && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("details")}
+              title="Details view"
+              aria-label="Details view"
+              className={`flex h-5 w-6 items-center justify-center rounded-[3px] ${
+                viewMode === "details"
+                  ? "bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
+                  : "hover:bg-[var(--os-hover-strong)]"
+              }`}
+            >
+              <svg viewBox="0 0 16 16" className="h-3 w-3 stroke-current" strokeWidth="1.4" aria-hidden="true">
+                <line x1="2" y1="4" x2="14" y2="4" />
+                <line x1="2" y1="8" x2="14" y2="8" />
+                <line x1="2" y1="12" x2="14" y2="12" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("tiles")}
+              title="Tiles view"
+              aria-label="Tiles view"
+              className={`flex h-5 w-6 items-center justify-center rounded-[3px] ${
+                viewMode === "tiles"
+                  ? "bg-[var(--os-accent-soft)] text-[var(--os-text-primary)]"
+                  : "hover:bg-[var(--os-hover-strong)]"
+              }`}
+            >
+              <svg viewBox="0 0 16 16" className="h-3 w-3 fill-current" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="0.8" />
+                <rect x="9" y="2" width="5" height="5" rx="0.8" />
+                <rect x="2" y="9" width="5" height="5" rx="0.8" />
+                <rect x="9" y="9" width="5" height="5" rx="0.8" />
+              </svg>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -76,15 +76,25 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
     );
 
     updatePosition(id, {
-      x: Math.min(Math.max(-win.size.width + 160, dragRef.current.originX + dx), maxX),
-      y: Math.min(Math.max(DESKTOP_HEADER_HEIGHT, dragRef.current.originY + dy), maxY),
+      x: Math.min(
+        Math.max(-win.size.width + 160, dragRef.current.originX + dx),
+        maxX
+      ),
+      y: Math.min(
+        Math.max(DESKTOP_HEADER_HEIGHT, dragRef.current.originY + dy),
+        maxY
+      ),
     });
   };
 
   const handleTitlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current) return;
     dragRef.current = null;
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if capture already released
+    }
   };
 
   const handleResizePointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -113,7 +123,11 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
   const handleResizePointerUp = (e: PointerEvent<HTMLDivElement>) => {
     if (!resizeRef.current) return;
     resizeRef.current = null;
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if capture already released
+    }
   };
 
   const frameStyle = win.isMaximized
@@ -123,6 +137,7 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
         width: "100vw",
         height: `calc(100vh - ${DESKTOP_TASKBAR_HEIGHT}px)`,
         zIndex: win.zIndex,
+        boxShadow: "none",
       }
     : {
         top: `${win.position.y}px`,
@@ -137,13 +152,13 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
       aria-label={`${app.name} window`}
       style={frameStyle}
       onMouseDown={() => focusApp(id)}
-      className={`fixed flex-col overflow-hidden transition-[opacity,transform] duration-150 ${
-        win.isMaximized ? "rounded-none" : "rounded-[8px]"
+      className={`fixed flex-col overflow-hidden transition-[border-radius,opacity] duration-150 ${
+        win.isMaximized ? "rounded-none border-0" : "rounded-[8px]"
       } ${win.isMinimized ? "hidden" : "flex"} ${
         isActive ? "win11-mica-window" : "win11-mica-window-inactive"
       }`}
     >
-      {/* Windows 11 Mica Titlebar */}
+      {/* Windows 11 Mica Titlebar (h-9 = 36px, caption buttons flush top-right) */}
       <div
         onPointerDown={handleTitlePointerDown}
         onPointerMove={handleTitlePointerMove}
@@ -158,46 +173,99 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
           </span>
         </div>
 
-        {/* Classic Windows 11 caption buttons */}
-        <div className="flex h-full items-stretch">
+        {/* Authentic Windows 11 Caption Buttons (46px wide x full height, 10x10 crisp 1px SVG glyphs) */}
+        <div
+          className="flex h-full shrink-0 items-stretch"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
-            onClick={() => minimizeApp(id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              minimizeApp(id);
+            }}
             aria-label={`Minimize ${app.name}`}
             title="Minimize"
-            className="flex w-11 items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
+            className="flex h-full w-[46px] items-center justify-center rounded-none text-[var(--os-text-secondary)] transition-colors hover:bg-black/[0.06] hover:text-[var(--os-text-primary)] dark:hover:bg-white/[0.08]"
           >
-            <span className="block h-[1px] w-2.5 bg-current" />
+            <svg
+              viewBox="0 0 10 10"
+              className="h-[10px] w-[10px]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
+              aria-hidden="true"
+            >
+              <line x1="0" y1="5" x2="10" y2="5" />
+            </svg>
           </button>
 
           <button
             type="button"
-            onClick={() => toggleMaximize(id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleMaximize(id);
+            }}
             aria-label={
               win.isMaximized ? `Restore ${app.name}` : `Maximize ${app.name}`
             }
-            title={win.isMaximized ? "Restore" : "Maximize"}
-            className="flex w-11 items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
+            title={win.isMaximized ? "Restore Down" : "Maximize"}
+            className="flex h-full w-[46px] items-center justify-center rounded-none text-[var(--os-text-secondary)] transition-colors hover:bg-black/[0.06] hover:text-[var(--os-text-primary)] dark:hover:bg-white/[0.08]"
           >
-            <span className="block h-2.5 w-2.5 rounded-[1px] border border-current" />
+            {win.isMaximized ? (
+              <svg
+                viewBox="0 0 10 10"
+                className="h-[10px] w-[10px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1"
+                aria-hidden="true"
+              >
+                <rect x="2.5" y="0.5" width="7" height="7" />
+                <rect
+                  x="0.5"
+                  y="2.5"
+                  width="7"
+                  height="7"
+                  style={{ fill: "var(--os-surface-titlebar)" }}
+                />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 10 10"
+                className="h-[10px] w-[10px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1"
+                aria-hidden="true"
+              >
+                <rect x="0.5" y="0.5" width="9" height="9" />
+              </svg>
+            )}
           </button>
 
           <button
             type="button"
-            onClick={() => closeApp(id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              closeApp(id);
+            }}
             aria-label={`Close ${app.name}`}
             title="Close"
-            className="flex w-11 items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[#c42b1c] hover:text-white"
+            className={`flex h-full w-[46px] items-center justify-center text-[var(--os-text-secondary)] transition-colors hover:bg-[#c42b1c] hover:text-white active:bg-[#a62216] ${
+              win.isMaximized ? "rounded-none" : "rounded-none rounded-tr-[8px]"
+            }`}
           >
             <svg
-              viewBox="0 0 12 12"
-              className="h-2.5 w-2.5 stroke-current"
-              strokeWidth="1.2"
-              strokeLinecap="round"
+              viewBox="0 0 10 10"
+              className="h-[10px] w-[10px]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
               aria-hidden="true"
             >
-              <line x1="1.5" y1="1.5" x2="10.5" y2="10.5" />
-              <line x1="10.5" y1="1.5" x2="1.5" y2="10.5" />
+              <path d="M0.5 0.5 L9.5 9.5 M9.5 0.5 L0.5 9.5" />
             </svg>
           </button>
         </div>

@@ -13,18 +13,12 @@ import {
   type DocumentItem,
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
+import { PdfFileIcon } from "@/components/os/AppIcon";
 
 type HomeFilter = "home" | "starred" | "recent" | "all" | DocumentCategory;
 
-function PdfBadge({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-[4px] bg-[#E1251B] font-mono text-[8px] font-bold tracking-tight text-white shadow-sm ${className}`}
-      aria-hidden="true"
-    >
-      PDF
-    </span>
-  );
+function PdfBadge({ className = "h-5 w-4" }: { className?: string }) {
+  return <PdfFileIcon className={className} />;
 }
 
 function StarIcon({ filled }: { filled: boolean }) {
@@ -197,7 +191,7 @@ export function AdobeReaderApp() {
                 className="flex min-w-0 items-center gap-1.5 truncate py-1"
                 title={tab.title}
               >
-                <PdfBadge className="h-4 px-1 text-[7px]" />
+                <PdfBadge className="h-4 w-3.5 shrink-0" />
                 <span className="truncate">{tab.title}</span>
               </button>
               <button
@@ -353,7 +347,7 @@ export function AdobeReaderApp() {
                             onClick={() => openDocument(doc.id)}
                             className="flex min-w-0 flex-1 flex-col items-start text-left"
                           >
-                            <PdfBadge className="h-6 px-1.5 text-[9px]" />
+                            <PdfBadge className="h-8 w-7" />
                             <p className="mt-2 line-clamp-2 text-[12px] font-semibold leading-snug text-[var(--os-text-primary)] group-hover:text-[#FA0F00]">
                               {doc.title}
                             </p>
@@ -420,7 +414,7 @@ export function AdobeReaderApp() {
                                 onClick={() => openDocument(doc.id)}
                                 className="flex min-w-0 items-center gap-2.5 text-left"
                               >
-                                <PdfBadge className="h-5 px-1 text-[8px]" />
+                                <PdfBadge className="h-5 w-4 shrink-0" />
                                 <div className="min-w-0">
                                   <p className="truncate font-medium text-[var(--os-text-primary)] hover:text-[#FA0F00]">
                                     {doc.title}
@@ -608,7 +602,7 @@ export function AdobeReaderApp() {
               <aside className="hidden w-[228px] shrink-0 flex-col gap-4 overflow-auto border-r border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] p-3.5 text-xs md:flex">
                 <div className="fluent-card space-y-2 rounded-[8px] p-3">
                   <div className="flex items-center gap-2">
-                    <PdfBadge className="h-5 px-1 text-[8px]" />
+                    <PdfBadge className="h-5 w-4 shrink-0" />
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
                       {categoryLabel(activeDoc.category)}
                     </span>
@@ -685,7 +679,7 @@ export function AdobeReaderApp() {
                             : "text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
                         }`}
                       >
-                        <PdfBadge className="h-4 px-1 text-[7px]" />
+                        <PdfBadge className="h-4 w-3.5 shrink-0" />
                         <span className="truncate">{doc.title}</span>
                       </button>
                     ))}
@@ -809,7 +803,7 @@ export function AdobeReaderApp() {
 
                   {/* Mobile-friendly PDF fallback card (Android browsers often refuse inline PDF iframes) */}
                   <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[var(--os-surface-content)] p-6 text-center md:hidden">
-                    <PdfBadge className="h-14 w-14 rounded-xl text-base" />
+                    <PdfBadge className="h-14 w-12" />
                     <div className="max-w-sm">
                       <h2 className="text-base font-semibold text-[var(--os-text-primary)]">
                         {activeDoc.title}

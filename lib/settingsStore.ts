@@ -11,11 +11,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ACCENT_PRESETS, type AccentColorId } from "./portfolioData";
 import {
-  ACCENT_PRESETS,
+  DEFAULT_DARK_WALLPAPER_ID,
+  DEFAULT_LIGHT_WALLPAPER_ID,
   WALLPAPERS,
-  type AccentColorId,
-} from "./portfolioData";
+} from "./wallpapers";
 
 export type ThemeMode = "dark" | "light";
 export type WallpaperFit = "cover" | "contain" | "center";
@@ -56,7 +57,7 @@ export const SETTINGS_STORAGE_KEY = "sayantanos_settings_v1";
 
 export const DEFAULT_SETTINGS: OSSettings = {
   theme: "dark",
-  wallpaperId: "bloom-dark",
+  wallpaperId: DEFAULT_DARK_WALLPAPER_ID,
   customWallpaperDataUrl: null,
   wallpaperFit: "cover",
   accentColor: "blue",
@@ -244,15 +245,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const shouldFlipWallpaper =
         prev.autoSwitchWallpaperOnTheme &&
         !prev.customWallpaperDataUrl &&
-        (prev.wallpaperId === "bloom-dark" ||
-          prev.wallpaperId === "bloom-light");
+        (prev.wallpaperId === DEFAULT_DARK_WALLPAPER_ID ||
+          prev.wallpaperId === DEFAULT_LIGHT_WALLPAPER_ID);
       return {
         ...prev,
         theme,
         wallpaperId: shouldFlipWallpaper
           ? theme === "dark"
-            ? "bloom-dark"
-            : "bloom-light"
+            ? DEFAULT_DARK_WALLPAPER_ID
+            : DEFAULT_LIGHT_WALLPAPER_ID
           : prev.wallpaperId,
       };
     });

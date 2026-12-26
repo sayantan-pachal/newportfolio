@@ -1,3 +1,6 @@
+import { WALLPAPERS, type WallpaperDefinition } from "./wallpapers";
+export { WALLPAPERS, type WallpaperDefinition };
+
 export type AppId =
   | "about"
   | "reader"
@@ -27,14 +30,6 @@ export type AccentColorId =
   | "violet"
   | "emerald"
   | "rose";
-
-export interface WallpaperDefinition {
-  id: string;
-  name: string;
-  src: string;
-  description: string;
-  tone: "dark" | "light";
-}
 
 export interface AccentPreset {
   id: AccentColorId;
@@ -163,44 +158,6 @@ export interface FallbackRepo {
 }
 
 export const RESUME_DOC_ID = "sayantan-pachal-resume";
-
-export const WALLPAPERS: WallpaperDefinition[] = [
-  {
-    id: "bloom-dark",
-    name: "Bloom (Dark)",
-    src: "/wallpapers/bloom-dark.jpg",
-    description: "Deep blue, indigo, and violet folded Bloom",
-    tone: "dark",
-  },
-  {
-    id: "bloom-light",
-    name: "Bloom (Light)",
-    src: "/wallpapers/bloom-light.jpg",
-    description: "Soft pearl-white and azure folded Bloom",
-    tone: "light",
-  },
-  {
-    id: "glow-dark",
-    name: "Glow",
-    src: "/wallpapers/glow-dark.jpg",
-    description: "Luminous dark ribbon waves on obsidian canvas",
-    tone: "dark",
-  },
-  {
-    id: "captured-motion",
-    name: "Captured Motion",
-    src: "/wallpapers/captured-motion.jpg",
-    description: "Layered cyan, cobalt, and violet sweeping curves",
-    tone: "dark",
-  },
-  {
-    id: "sunrise-minimal",
-    name: "Sunrise",
-    src: "/wallpapers/sunrise-minimal.jpg",
-    description: "Calm minimal horizon with warm sunrise gradients",
-    tone: "light",
-  },
-];
 
 export const ACCENT_PRESETS: Record<AccentColorId, AccentPreset> = {
   blue: {
@@ -746,11 +703,11 @@ export const OS_APPS: OSAppDefinition[] = [
   },
   {
     id: "projects",
-    name: "Projects",
-    shortName: "Projects",
-    route: "/projects",
+    name: "File Explorer",
+    shortName: "Explorer",
+    route: "/explorer",
     description:
-      "Windows 11 File Explorer with projects, documents, and certifications.",
+      "Windows 11 File Explorer with Home, Projects, Documents, and Certifications folders.",
     showOnDesktop: true,
     pinnedOnTaskbar: true,
     pinnedOnDock: true,
@@ -1288,6 +1245,8 @@ export function getStaticRouteSlugs(): string[][] {
   return [
     [],
     ["resume"],
+    ["explorer"],
+    ["documents"],
     ...OS_APPS.map((app) => [app.id]),
     ...PROJECTS.map((project) => ["projects", project.slug]),
     ...DOCUMENTS.map((doc) => ["documents", doc.id]),

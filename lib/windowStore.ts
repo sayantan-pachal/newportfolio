@@ -317,9 +317,19 @@ function parsePath(path: string): {
     return { appId: "reader", subPath: RESUME_DOC_ID, docId: RESUME_DOC_ID };
   }
 
-  // /documents/<docId> opens directly in Adobe Acrobat
-  if (first === "documents") {
-    const targetDoc = parts[1] ? getDocumentById(parts[1]) : undefined;
+  // /explorer opens File Explorer at Home / Quick Access
+  if (first === "explorer") {
+    return { appId: "projects", subPath: "home" };
+  }
+
+  // /documents (without docId) opens File Explorer at This PC > Documents
+  if (first === "documents" && !parts[1]) {
+    return { appId: "projects", subPath: "documents" };
+  }
+
+  // /documents/<docId> opens that PDF directly in Adobe Acrobat
+  if (first === "documents" && parts[1]) {
+    const targetDoc = getDocumentById(parts[1]);
     return {
       appId: "reader",
       subPath: targetDoc ? targetDoc.id : "",
@@ -352,6 +362,16 @@ function buildUrlForState(state: WindowManagerState): string {
     if (state.activeReaderTabId === "home") return "/reader";
     if (state.activeReaderTabId === RESUME_DOC_ID) return "/resume";
     return `/reader/${state.activeReaderTabId}`;
+  }
+
+  if (id === "projects") {
+    const stack = state.windows.projects.routeStack;
+    const top = stack[stack.length - 1] ?? "";
+    if (top === "home") return "/explorer";
+    if (top === "documents") return "/documents";
+    if (top === "certifications") return "/explorer";
+    if (top === "this-pc") return "/explorer";
+    return top ? `/projects/${top}` : "/projects";
   }
 
   const stack = state.windows[id].routeStack;

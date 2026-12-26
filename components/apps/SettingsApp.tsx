@@ -22,6 +22,7 @@ import {
   useWindowManager,
 } from "@/lib/windowStore";
 import { AppIcon } from "@/components/os/AppIcon";
+import { FluentSelect } from "@/components/ui/FluentSelect";
 
 type SettingsSection =
   | "system"
@@ -453,19 +454,18 @@ export function SettingsApp() {
                 <span className="text-[var(--os-text-secondary)]">
                   Choose a fit for your desktop image
                 </span>
-                <select
+                <FluentSelect<WallpaperFit>
                   value={settings.wallpaperFit}
-                  onChange={(e) =>
-                    updateSettings({
-                      wallpaperFit: e.target.value as WallpaperFit,
-                    })
-                  }
-                  className="fluent-input rounded-[6px] px-2.5 py-1 text-[11px]"
-                >
-                  <option value="cover">Fill</option>
-                  <option value="contain">Fit</option>
-                  <option value="center">Center</option>
-                </select>
+                  onChange={(val) => updateSettings({ wallpaperFit: val })}
+                  ariaLabel="Choose wallpaper fit"
+                  size="sm"
+                  className="min-w-[116px]"
+                  options={[
+                    { value: "cover", label: "Fill" },
+                    { value: "contain", label: "Fit" },
+                    { value: "center", label: "Center" },
+                  ]}
+                />
               </div>
             </div>
 
@@ -594,56 +594,57 @@ export function SettingsApp() {
                   <span className="text-[var(--os-text-secondary)]">
                     Taskbar alignment
                   </span>
-                  <select
+                  <FluentSelect<TaskbarAlignment>
                     value={settings.taskbarAlignment}
-                    onChange={(e) =>
-                      updateSettings({
-                        taskbarAlignment: e.target.value as TaskbarAlignment,
-                      })
+                    onChange={(val) =>
+                      updateSettings({ taskbarAlignment: val })
                     }
-                    className="fluent-input rounded-[6px] px-2.5 py-1 text-[11px]"
-                  >
-                    <option value="center">Center</option>
-                    <option value="left">Left</option>
-                  </select>
+                    ariaLabel="Taskbar alignment"
+                    size="sm"
+                    className="min-w-[128px]"
+                    options={[
+                      { value: "center", label: "Center" },
+                      { value: "left", label: "Left" },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-[var(--os-text-secondary)]">
                     Search on taskbar
                   </span>
-                  <select
+                  <FluentSelect<SearchBarMode>
                     value={settings.searchBarMode}
-                    onChange={(e) =>
-                      updateSettings({
-                        searchBarMode: e.target.value as SearchBarMode,
-                      })
-                    }
-                    className="fluent-input rounded-[6px] px-2.5 py-1 text-[11px]"
-                  >
-                    <option value="pill">Search box</option>
-                    <option value="icon">Search icon only</option>
-                    <option value="hidden">Hide</option>
-                  </select>
+                    onChange={(val) => updateSettings({ searchBarMode: val })}
+                    ariaLabel="Search on taskbar"
+                    size="sm"
+                    className="min-w-[152px]"
+                    options={[
+                      { value: "pill", label: "Search box" },
+                      { value: "icon", label: "Search icon only" },
+                      { value: "hidden", label: "Hide" },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-[var(--os-text-secondary)]">
                     Desktop icon size
                   </span>
-                  <select
+                  <FluentSelect<DesktopIconSize>
                     value={settings.desktopIconSize}
-                    onChange={(e) =>
-                      updateSettings({
-                        desktopIconSize: e.target.value as DesktopIconSize,
-                      })
+                    onChange={(val) =>
+                      updateSettings({ desktopIconSize: val })
                     }
-                    className="fluent-input rounded-[6px] px-2.5 py-1 text-[11px]"
-                  >
-                    <option value="small">Small</option>
-                    <option value="medium">Medium</option>
-                    <option value="large">Large</option>
-                  </select>
+                    ariaLabel="Desktop icon size"
+                    size="sm"
+                    className="min-w-[128px]"
+                    options={[
+                      { value: "small", label: "Small" },
+                      { value: "medium", label: "Medium" },
+                      { value: "large", label: "Large" },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--os-border-subtle)] pt-3">

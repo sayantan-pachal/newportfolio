@@ -5,6 +5,46 @@ interface AppIconProps {
   className?: string;
 }
 
+/**
+ * Distinct Windows document file-type icon for `.pdf` files
+ * (white dog-eared page with red Acrobat bar & PDF mark),
+ * visually separate from the solid red Adobe Acrobat app launcher.
+ */
+export function PdfFileIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 36" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="pdf-file-page" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#eef2f6" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M5 1.5h15.5L28 9v23a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 32V4A2.5 2.5 0 0 1 5 1.5z"
+        fill="url(#pdf-file-page)"
+        stroke="#cbd5e1"
+        strokeWidth="1"
+      />
+      <path d="M20.5 1.5V7a2 2 0 0 0 2 2H28z" fill="#e2e8f0" />
+      <rect x="2.5" y="19" width="25.5" height="9.5" fill="#e1251b" />
+      <text
+        x="15.2"
+        y="26.2"
+        textAnchor="middle"
+        fill="#ffffff"
+        fontSize="8.2"
+        fontWeight="700"
+        fontFamily="system-ui, -apple-system, sans-serif"
+        letterSpacing="0.4"
+      >
+        PDF
+      </text>
+      <line x1="7" y1="9" x2="17" y2="9" stroke="#cbd5e1" strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="7" y1="13.5" x2="21" y2="13.5" stroke="#cbd5e1" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
   switch (id) {
     case "about":
@@ -43,72 +83,70 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
       );
 
     case "reader":
-      // Crisp Adobe Acrobat Reader-style red PDF icon (#FA0F00 / #E1251B)
+      // Authentic solid red Adobe Acrobat Reader badge with white trefoil/ribbon mark
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-acrobat-bg" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id="win-acrobat-bg" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#fa0f00" />
-              <stop offset="100%" stopColor="#c81018" />
+              <stop offset="100%" stopColor="#d40b00" />
             </linearGradient>
           </defs>
-          <rect
-            x="4"
-            y="4"
-            width="32"
-            height="32"
-            rx="7"
-            fill="url(#win-acrobat-bg)"
-          />
+          <rect x="3" y="3" width="34" height="34" rx="7.5" fill="url(#win-acrobat-bg)" />
           <path
-            d="M21 10.5c-1.8 0-2.6 2-2.2 4.6.5 3.1 2.4 6.2 4.9 8.7 1.8-.3 3.7-.3 4.8.4.9.6.8 2-.4 2.4-1.7.6-4.1-.4-6.3-2.1-3.1.8-6.4 2.2-8.7 4-1.7 1.3-3.1 1.4-3.7.5-.7-1 .2-2.8 2.4-4.1 1.5-.9 3.6-1.7 5.9-2.3 1.4-2.2 2.4-4.9 2.9-7.6.3-1.8.2-3.4.4-4.5z"
+            d="M21.4 9.5c-1.5 0-2.1 1.7-1.6 4 .5 2.4 1.9 5.5 4.2 8.1 2.2-.3 4.6-.2 5.6.5.9.6.7 2-.4 2.4-1.6.5-4-.4-6.3-2.2-3.4.7-7.1 2.2-9.6 4.1-1.9 1.4-3.3 1.5-3.9.6-.6-.9.2-2.7 2.4-4 1.7-1 4.1-1.9 6.6-2.5 1.3-2.3 2.3-5.1 2.7-7.8.2-1.4.2-2.5.3-3.2z"
             fill="none"
             stroke="#ffffff"
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <circle cx="20.4" cy="11.4" r="1.2" fill="#ffffff" opacity="0.25" />
         </svg>
       );
 
     case "projects":
-      // Fluent-style golden Windows 11 Explorer Folder
+      // Authentic Windows 11 File Explorer layered yellow folder + signature blue stand bar
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-folder-back" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="win-fe-back" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#e5a93c" />
               <stop offset="100%" stopColor="#c47f17" />
             </linearGradient>
-            <linearGradient id="win-folder-front" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffe17d" />
-              <stop offset="100%" stopColor="#f5b82e" />
+            <linearGradient id="win-fe-front" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffe688" />
+              <stop offset="100%" stopColor="#f4b626" />
+            </linearGradient>
+            <linearGradient id="win-fe-blue" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#0078d4" />
+              <stop offset="50%" stopColor="#35a6f7" />
+              <stop offset="100%" stopColor="#0067c0" />
             </linearGradient>
           </defs>
           <path
-            d="M4 10a3 3 0 0 1 3-3h8.2l3.2 3.2H33a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"
-            fill="url(#win-folder-back)"
+            d="M4 9.5a2.8 2.8 0 0 1 2.8-2.8h8.1l3.1 3.1h15.2a2.8 2.8 0 0 1 2.8 2.8v17.8a2.8 2.8 0 0 1-2.8 2.8H6.8A2.8 2.8 0 0 1 4 30.4z"
+            fill="url(#win-fe-back)"
           />
           <rect
             x="4"
-            y="13"
+            y="12.5"
             width="32"
-            height="21"
-            rx="3"
-            fill="url(#win-folder-front)"
+            height="19.5"
+            rx="2.6"
+            fill="url(#win-fe-front)"
           />
+          <rect x="6" y="13.8" width="28" height="1" rx="0.5" fill="#fff7d6" fillOpacity="0.7" />
+          {/* Signature Windows 11 File Explorer blue bottom holder bar */}
           <path
-            d="M6.5 14.5h27"
-            stroke="#fff7d6"
-            strokeOpacity="0.65"
-            strokeWidth="1.2"
-            strokeLinecap="round"
+            d="M11 26.5h18a1.5 1.5 0 0 1 1.5 1.5v5.8a1.2 1.2 0 0 1-1.2 1.2H10.7a1.2 1.2 0 0 1-1.2-1.2V28a1.5 1.5 0 0 1 1.5-1.5z"
+            fill="url(#win-fe-blue)"
           />
+          <rect x="13" y="29" width="14" height="1.5" rx="0.75" fill="#b3e5ff" fillOpacity="0.85" />
         </svg>
       );
 
     case "github":
-      // Crisp Octocat inside a sleek dark/silver fluent circle
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <circle
@@ -116,8 +154,8 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
             cy="20"
             r="16.5"
             fill="#161b22"
-            stroke="#e2e8f0"
-            strokeOpacity="0.35"
+            stroke="#cbd5e1"
+            strokeOpacity="0.4"
             strokeWidth="1.2"
           />
           <path
@@ -129,7 +167,6 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
       );
 
     case "terminal":
-      // Authentic Windows Terminal icon
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
@@ -179,13 +216,12 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
       );
 
     case "contact":
-      // Fluent-style Mail envelope icon
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
             <linearGradient id="win-mail-bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="100%" stopColor="#0284c7" />
+              <stop offset="0%" stopColor="#60cdff" />
+              <stop offset="100%" stopColor="#0078d4" />
             </linearGradient>
           </defs>
           <rect
@@ -215,28 +251,28 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
       );
 
     case "settings":
-      // Sleek Windows 11 Settings Fluent gear icon
+      // Layered metallic/cool-blue Microsoft Windows 11 Fluent Settings gear
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-settings-gear" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#e2e8f0" />
-              <stop offset="100%" stopColor="#64748b" />
+            <linearGradient id="win-set-outer" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#cbd5e1" />
+              <stop offset="50%" stopColor="#7b8ea3" />
+              <stop offset="100%" stopColor="#475569" />
             </linearGradient>
-            <linearGradient id="win-settings-core" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#60cdff" />
-              <stop offset="100%" stopColor="#0078d4" />
+            <linearGradient id="win-set-inner" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#7dd3fc" />
+              <stop offset="55%" stopColor="#0ea5e9" />
+              <stop offset="100%" stopColor="#0369a1" />
             </linearGradient>
           </defs>
           <path
-            fill="url(#win-settings-gear)"
-            stroke="#cbd5e1"
-            strokeOpacity="0.35"
-            strokeWidth="0.7"
-            d="M17.3 4.5h5.4l1 3.7a12 12 0 0 1 2.9 1.2l3.4-1.8 3.8 3.8-1.8 3.4c.5.9.9 1.9 1.2 2.9l3.7 1v5.4l-3.7 1a12 12 0 0 1-1.2 2.9l1.8 3.4-3.8 3.8-3.4-1.8a12 12 0 0 1-2.9 1.2l-1 3.7h-5.4l-1-3.7a12 12 0 0 1-2.9-1.2l-3.4 1.8-3.8-3.8 1.8-3.4a12 12 0 0 1-1.2-2.9l-3.7-1v-5.4l3.7-1a12 12 0 0 1 1.2-2.9l-1.8-3.4 3.8-3.8 3.4 1.8a12 12 0 0 1 2.9-1.2z"
+            fill="url(#win-set-outer)"
+            d="M16.8 3.5h6.4l1.1 4.2a12.8 12.8 0 0 1 3 1.2l3.8-2.2 4.5 4.5-2.2 3.8c.5.9 1 1.9 1.2 3l4.2 1.1v6.4l-4.2 1.1c-.3 1-.7 2-1.2 3l2.2 3.8-4.5 4.5-3.8-2.2c-.9.5-1.9 1-3 1.2l-1.1 4.2h-6.4l-1.1-4.2a12.8 12.8 0 0 1-3-1.2l-3.8 2.2-4.5-4.5 2.2-3.8a12.8 12.8 0 0 1-1.2-3L3.2 23.2v-6.4l4.2-1.1c.3-1 .7-2 1.2-3L6.4 8.9l4.5-4.5 3.8 2.2c.9-.5 1.9-1 3-1.2z"
           />
-          <circle cx="20" cy="20" r="6.8" fill="url(#win-settings-core)" />
-          <circle cx="20" cy="20" r="3.4" fill="#0f172a" fillOpacity="0.82" />
+          <circle cx="20" cy="20" r="10.2" fill="#334155" fillOpacity="0.45" />
+          <circle cx="20" cy="20" r="8.2" fill="url(#win-set-inner)" />
+          <circle cx="20" cy="20" r="4.1" fill="#0f172a" fillOpacity="0.88" />
         </svg>
       );
   }

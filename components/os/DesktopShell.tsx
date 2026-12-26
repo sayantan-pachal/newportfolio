@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from "react";
 import { Taskbar } from "./Taskbar";
-import { AppIcon } from "./AppIcon";
+import { AppIcon, PdfFileIcon } from "./AppIcon";
 import { WindowFrame } from "@/components/window/WindowFrame";
 import { AppRenderer } from "@/components/apps/AppRenderer";
 import {
@@ -641,9 +641,7 @@ export function DesktopShell() {
                     }
                     className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[11px] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
                   >
-                    <span className="inline-flex h-5 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#E1251B] font-mono text-[8px] font-bold text-white">
-                      PDF
-                    </span>
+                    <PdfFileIcon className="h-5 w-4 shrink-0" />
                     <span className="truncate">{doc.title}</span>
                   </button>
                 ))}
