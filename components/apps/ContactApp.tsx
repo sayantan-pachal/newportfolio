@@ -1,7 +1,62 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { PORTFOLIO_PROFILE, SOCIALS } from "@/lib/portfolioData";
+import { UserAvatar } from "@/components/os/UserAvatar";
+
+function SocialBrandIcon({ name }: { name: string }) {
+  const key = name.toLowerCase();
+  if (key.includes("github")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden="true">
+        <path d="M12 2C6.48 2 2 6.48 2 12.02c0 4.42 2.87 8.18 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.86v2.75c0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.48 17.52 2 12 2z" />
+      </svg>
+    );
+  }
+  if (key.includes("linkedin")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-[#38bdf8]" aria-hidden="true">
+        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+      </svg>
+    );
+  }
+  if (key.includes("twitter") || key === "x") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden="true">
+        <path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24H16.17l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25H8.08l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z" />
+      </svg>
+    );
+  }
+  if (key.includes("instagram")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-none stroke-[#f472b6]" strokeWidth="1.9" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="0.8" className="fill-[#f472b6] stroke-none" />
+      </svg>
+    );
+  }
+  if (key.includes("facebook")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-[#60a5fa]" aria-hidden="true">
+        <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v6.99A10 10 0 0 0 22 12z" />
+      </svg>
+    );
+  }
+  if (key.includes("discord")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-[#818cf8]" aria-hidden="true">
+        <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.1 16.1 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-none stroke-current" strokeWidth="1.7" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </svg>
+  );
+}
 
 export function ContactApp() {
   const [name, setName] = useState("");
@@ -9,22 +64,48 @@ export function ContactApp() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const handleCopy = async (label: string, value: string) => {
+  const buildMailtoHref = () => {
+    const s = subject.trim() || `Message from ${name.trim() || "Visitor"}`;
+    const bodyParts = [
+      message.trim(),
+      "",
+      name.trim() || email.trim()
+        ? `— ${[name.trim(), email.trim()].filter(Boolean).join(" · ")}`
+        : "",
+    ].filter((line, idx, arr) => line !== "" || (idx === 1 && arr[2] !== ""));
+    return `mailto:${PORTFOLIO_PROFILE.email}?subject=${encodeURIComponent(
+      s
+    )}&body=${encodeURIComponent(bodyParts.join("\n"))}`;
+  };
+
+  const handleCopy = async (key: string, value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(label);
-      window.setTimeout(() => setCopied(null), 1800);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 1800);
     } catch {
-      setCopied(null);
+      setCopiedKey(null);
     }
+  };
+
+  const resetComposer = () => {
+    setName("");
+    setEmail("");
+    setSubject("");
+    setMessage("");
+    setError(null);
+    setNotice(null);
+    nameInputRef.current?.focus();
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
 
     if (!name.trim() || !email.trim() || !message.trim()) {
       setError("Please fill in your name, email address, and message.");
@@ -35,157 +116,272 @@ export function ContactApp() {
       return;
     }
 
-    setSent(true);
+    const href = buildMailtoHref();
+    window.open(href, "_self");
+    setNotice(
+      "Draft prepared in your default mail client. You can also copy the draft below."
+    );
+  };
+
+  const handleCopyDraft = () => {
+    const draft = [
+      `To: ${PORTFOLIO_PROFILE.email}`,
+      name.trim() || email.trim()
+        ? `From: ${[name.trim(), email.trim()].filter(Boolean).join(" <")}${
+            email.trim() && name.trim() ? ">" : ""
+          }`
+        : "",
+      `Subject: ${subject.trim() || "(No subject)"}`,
+      "",
+      message.trim(),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    handleCopy("draft", draft);
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col gap-5 p-6 text-[var(--os-text-primary)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--os-border-subtle)] pb-3.5">
-        <div>
-          <h1 className="text-[17px] font-semibold">Mail / Contact</h1>
-          <p className="text-xs text-[var(--os-text-secondary)]">
-            {PORTFOLIO_PROFILE.availability} · {PORTFOLIO_PROFILE.location}
-          </p>
-        </div>
-
+    <div className="flex h-full flex-col bg-transparent text-[var(--os-text-primary)] md:flex-row">
+      {/* Left Directory / Account Rail */}
+      <aside className="flex w-full shrink-0 flex-col border-b border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] p-3 md:w-[264px] md:border-b-0 md:border-r">
         <button
           type="button"
-          onClick={() => handleCopy("email", PORTFOLIO_PROFILE.email)}
-          className="fluent-btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium"
+          onClick={resetComposer}
+          className="fluent-btn-primary mb-4 flex h-9 w-full items-center justify-center gap-2 rounded-[6px] text-[12.5px] font-semibold"
         >
-          {copied === "email"
-            ? "Copied email!"
-            : `Copy ${PORTFOLIO_PROFILE.email}`}
-        </button>
-      </div>
-
-      {/* Real Social Links Grid */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {SOCIALS.map((s) => (
-          <a
-            key={s.id}
-            href={s.url}
-            target="_blank"
-            rel="noreferrer"
-            className="fluent-card fluent-card-interactive rounded-xl p-3 text-xs"
+          <svg
+            viewBox="0 0 16 16"
+            className="h-3.5 w-3.5 fill-none stroke-current"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            aria-hidden="true"
           >
-            <p className="text-[10px] font-medium text-[var(--os-text-muted)]">
-              {s.social}
-            </p>
-            <p className="mt-0.5 truncate font-semibold text-[var(--os-text-primary)]">
-              {s.username} ↗
-            </p>
-          </a>
-        ))}
-      </div>
+            <line x1="8" y1="3" x2="8" y2="13" />
+            <line x1="3" y1="8" x2="13" y2="8" />
+          </svg>
+          <span>New message</span>
+        </button>
 
-      {/* Mail Composer */}
-      {sent ? (
-        <div className="rounded-xl border border-[#10b981]/35 bg-[#10b981]/12 p-5 text-sm">
-          <p className="font-semibold text-[#059669] dark:text-[#34d399]">
-            Message validated!
+        {/* Account Row */}
+        <div className="mb-3 flex items-center gap-3 rounded-[8px] px-2 py-2">
+          <UserAvatar size={36} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-semibold text-[var(--os-text-primary)]">
+              {PORTFOLIO_PROFILE.name}
+            </p>
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-[11px] text-[var(--os-text-muted)]">
+                {PORTFOLIO_PROFILE.email}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleCopy("email", PORTFOLIO_PROFILE.email)}
+                title="Copy email"
+                aria-label="Copy email address"
+                className="shrink-0 text-[var(--os-text-muted)] hover:text-[var(--os-text-primary)]"
+              >
+                {copiedKey === "email" ? (
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="h-3 w-3 fill-none stroke-[#4ade80]"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <polyline points="3 8.5 6.5 12 13 4.5" />
+                  </svg>
+                ) : (
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="h-3 w-3 fill-none stroke-current"
+                    strokeWidth="1.4"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="5" width="8" height="8" rx="1.2" />
+                    <path d="M3 10.5V4a1 1 0 0 1 1-1h6.5" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-[10.5px] text-[var(--os-text-muted)]">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#4ade80]" />
+              <span>Open to internships & part-time roles</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Profiles & Channels */}
+        <div className="flex-1 overflow-y-auto">
+          <p className="mb-1.5 px-2 text-[11px] font-semibold text-[var(--os-text-muted)]">
+            Profiles & channels
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--os-text-secondary)]">
-            Thanks, {name}. You can also email me directly at{" "}
-            <a
-              href={`mailto:${PORTFOLIO_PROFILE.email}`}
-              className="font-medium text-[var(--os-accent)] underline"
+          <nav className="flex flex-col gap-0.5" aria-label="Social channels">
+            {SOCIALS.map((s) => (
+              <a
+                key={s.id}
+                href={s.url}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex items-center justify-between gap-2.5 rounded-[6px] px-2.5 py-2 text-[12px] transition-colors hover:bg-[var(--settings-nav-hover)]"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <SocialBrandIcon name={s.social} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-[var(--os-text-primary)]">
+                      {s.social}
+                    </span>
+                    <span className="block truncate text-[10.5px] text-[var(--os-text-muted)]">
+                      {s.username}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-[11px] text-[var(--os-text-muted)] opacity-0 transition-opacity group-hover:opacity-100">
+                  ↗
+                </span>
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        {/* Compact Location Footer */}
+        <div className="mt-3 border-t border-[var(--os-border-subtle)] px-2 pt-2.5 text-[11px] text-[var(--os-text-muted)]">
+          {PORTFOLIO_PROFILE.location}
+        </div>
+      </aside>
+
+      {/* Right Pane: Desktop Mail Composer */}
+      <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 flex-col">
+        {/* Command Toolbar */}
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--settings-border)] px-4 py-2.5">
+          <button
+            type="submit"
+            className="fluent-btn-primary inline-flex items-center gap-1.5 rounded-[5px] px-3.5 py-1.5 text-[12px] font-semibold"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5 fill-none stroke-current"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              {PORTFOLIO_PROFILE.email}
-            </a>
-            .
-          </p>
+              <path d="M14 2 7 9" />
+              <path d="M14 2 9.5 14 7 9 2 6.5z" />
+            </svg>
+            <span>Send</span>
+          </button>
+
           <button
             type="button"
-            onClick={() => {
-              setSent(false);
-              setName("");
-              setEmail("");
-              setSubject("");
-              setMessage("");
-            }}
-            className="fluent-btn-secondary mt-3 rounded-lg px-3 py-1.5 text-xs font-medium"
+            onClick={() => handleCopy("email", PORTFOLIO_PROFILE.email)}
+            className="rounded-[5px] border border-transparent px-2.5 py-1.5 text-[12px] font-medium text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
           >
-            Compose Another
+            {copiedKey === "email" ? "Copied!" : "Copy email"}
+          </button>
+
+          <a
+            href={buildMailtoHref()}
+            className="rounded-[5px] border border-transparent px-2.5 py-1.5 text-[12px] font-medium text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+          >
+            Open in Mail app ↗
+          </a>
+
+          <div className="flex-1" />
+
+          <button
+            type="button"
+            onClick={resetComposer}
+            className="rounded-[5px] border border-transparent px-2.5 py-1.5 text-[12px] font-medium text-[var(--os-text-muted)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+          >
+            Discard
           </button>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-3.5 pb-4">
-          {error && (
-            <p className="rounded-lg border border-[#f43f5e]/40 bg-[#f43f5e]/12 px-3 py-2 text-xs text-[#be123c] dark:text-[#fda4af]">
-              {error}
-            </p>
-          )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs">
-              <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
-                Name
-              </span>
+        {/* Validation / Honest Status Banner */}
+        {error && (
+          <div className="border-b border-[#f43f5e]/30 bg-[#f43f5e]/12 px-5 py-2 text-[12px] text-[#be123c] dark:text-[#fda4af]">
+            {error}
+          </div>
+        )}
+        {notice && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#10b981]/30 bg-[#10b981]/12 px-5 py-2 text-[12px] text-[#047857] dark:text-[#6ee7b7]">
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={handleCopyDraft}
+              className="rounded-[4px] border border-current/30 px-2 py-0.5 text-[11px] font-medium hover:bg-white/10"
+            >
+              {copiedKey === "draft" ? "Draft copied!" : "Copy draft"}
+            </button>
+          </div>
+        )}
+
+        {/* Structured Email Header Rows */}
+        <div className="divide-y divide-[var(--settings-border)] border-b border-[var(--settings-border)] text-[12.5px]">
+          <div className="flex items-center gap-3 px-5 py-2.5">
+            <span className="w-16 shrink-0 text-[var(--os-text-muted)]">To</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--settings-border-strong)] bg-[var(--settings-card)] py-0.5 pl-1 pr-2.5 text-[12px] font-medium text-[var(--os-text-primary)]">
+              <UserAvatar size={18} />
+              <span>{PORTFOLIO_PROFILE.email}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2 px-5 py-2.5 sm:flex-row sm:items-center sm:gap-3">
+            <span className="w-16 shrink-0 text-[var(--os-text-muted)]">
+              From
+            </span>
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               <input
+                ref={nameInputRef}
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="fluent-input w-full rounded-lg px-3 py-2 text-xs"
+                aria-label="Your name"
+                className="min-w-0 bg-transparent py-0.5 text-[12.5px] text-[var(--os-text-primary)] placeholder:text-[var(--os-text-muted)] focus:outline-none"
               />
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
-                Email
-              </span>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="fluent-input w-full rounded-lg px-3 py-2 text-xs"
+                placeholder="Your email"
+                aria-label="Your email"
+                className="min-w-0 bg-transparent py-0.5 text-[12.5px] text-[var(--os-text-primary)] placeholder:text-[var(--os-text-muted)] focus:outline-none sm:border-l sm:border-[var(--settings-border)] sm:pl-3"
               />
-            </label>
+            </div>
           </div>
 
-          <label className="block text-xs">
-            <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
-              Subject (optional)
+          <div className="flex items-center gap-3 px-5 py-2.5">
+            <span className="w-16 shrink-0 text-[var(--os-text-muted)]">
+              Subject
             </span>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Internship, collaboration, or question"
-              className="fluent-input w-full rounded-lg px-3 py-2 text-xs"
+              aria-label="Subject"
+              className="min-w-0 flex-1 bg-transparent py-0.5 text-[12.5px] font-medium text-[var(--os-text-primary)] placeholder:font-normal placeholder:text-[var(--os-text-muted)] focus:outline-none"
             />
-          </label>
-
-          <label className="block text-xs">
-            <span className="mb-1.5 block font-medium text-[var(--os-text-secondary)]">
-              Message
-            </span>
-            <textarea
-              rows={5}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Write your message here..."
-              className="fluent-input w-full resize-none rounded-lg px-3 py-2 text-xs"
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <a
-              href={`mailto:${PORTFOLIO_PROFILE.email}`}
-              className="text-xs text-[var(--os-text-muted)] hover:text-[var(--os-accent)]"
-            >
-              Or open your default mail app ↗
-            </a>
-            <button
-              type="submit"
-              className="fluent-btn-primary rounded-lg px-4 py-2 text-xs font-semibold"
-            >
-              Send Message
-            </button>
           </div>
-        </form>
-      )}
+        </div>
+
+        {/* Full-Height Compose Canvas */}
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Write your message here..."
+          aria-label="Message body"
+          className="min-h-[180px] flex-1 resize-none bg-transparent px-5 py-4 text-[13px] leading-relaxed text-[var(--os-text-primary)] placeholder:text-[var(--os-text-muted)] focus:outline-none"
+        />
+
+        {/* Subtle Bottom Status Bar */}
+        <div className="flex shrink-0 items-center justify-between border-t border-[var(--settings-border)] px-5 py-2 text-[11px] text-[var(--os-text-muted)]">
+          <span>
+            Sends via your default mail app (no background server submission)
+          </span>
+          <span className="tabular-nums">{message.length} chars</span>
+        </div>
+      </form>
     </div>
   );
 }

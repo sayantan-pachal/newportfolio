@@ -684,8 +684,8 @@ export const OS_APPS: OSAppDefinition[] = [
     pinnedOnTaskbar: true,
     pinnedOnDock: true,
     accentColor: "#38bdf8",
-    defaultSize: { width: 840, height: 560 },
-    defaultPosition: { x: 136, y: 46 },
+    defaultSize: { width: 980, height: 660 },
+    defaultPosition: { x: 112, y: 26 },
   },
   {
     id: "reader",
@@ -754,8 +754,8 @@ export const OS_APPS: OSAppDefinition[] = [
     pinnedOnTaskbar: true,
     pinnedOnDock: true,
     accentColor: "#38bdf8",
-    defaultSize: { width: 740, height: 520 },
-    defaultPosition: { x: 232, y: 60 },
+    defaultSize: { width: 960, height: 640 },
+    defaultPosition: { x: 132, y: 34 },
   },
   {
     id: "settings",
