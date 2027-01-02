@@ -9,6 +9,7 @@ import {
   type SearchFilterKind,
   type SearchItem,
 } from "@/lib/osSearch";
+import { looksLikeUrl, parseOmniboxInput } from "@/lib/browserUtils";
 import { useSettings } from "@/lib/settingsStore";
 import { useWindowManager } from "@/lib/windowStore";
 import { AppIcon, PdfFileIcon } from "./AppIcon";
@@ -59,6 +60,7 @@ export function SearchPanel() {
     clearSearchSeedQuery,
     openApp,
     openDocument,
+    openInBrowser,
     closeShellPanels,
   } = useWindowManager();
 
@@ -114,10 +116,31 @@ export function SearchPanel() {
     return filter === "all" ? base : base.filter((i) => i.kind === filter);
   }, [catalog, recentIds, filter]);
 
-  const { bestMatch, matches } = useMemo(
-    () => searchOSItems(catalog, query, filter),
-    [catalog, query, filter]
-  );
+  const { bestMatch, matches } = useMemo(() => {
+    const base = searchOSItems(catalog, query, filter);
+    if (query.trim() && looksLikeUrl(query)) {
+      const parsed = parseOmniboxInput(query);
+      if (parsed.kind === "external") {
+        const urlItem: SearchItem = {
+          id: `url:${parsed.url}`,
+          title: `Open ${parsed.url} in Browser`,
+          subtitle: "Browser",
+          kind: "app",
+          appId: "browser",
+          keywords: parsed.url,
+          recencyLabel: "Web link",
+        };
+        return {
+          bestMatch: urlItem,
+          matches: [
+            ...(base.bestMatch ? [base.bestMatch] : []),
+            ...base.matches,
+          ].slice(0, 12),
+        };
+      }
+    }
+    return base;
+  }, [catalog, query, filter]);
 
   const activeList = useMemo<SearchItem[]>(() => {
     if (!query.trim()) return recentItems;
@@ -138,6 +161,11 @@ export function SearchPanel() {
   };
 
   const launchItem = (item: SearchItem) => {
+    if (item.id.startsWith("url:")) {
+      const url = item.id.slice(4);
+      openInBrowser(url);
+      return;
+    }
     persistRecent(item.id);
     if (item.kind === "doc" && item.docId) {
       openDocument(item.docId);

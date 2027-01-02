@@ -6,6 +6,7 @@ import { AdobeReaderApp } from "./AdobeReaderApp";
 import { ProjectsApp } from "./ProjectsApp";
 import { GitHubApp } from "./GitHubApp";
 import { TerminalApp } from "./TerminalApp";
+import { BrowserApp } from "./BrowserApp";
 import { ContactApp } from "./ContactApp";
 import { SettingsApp } from "./SettingsApp";
 
@@ -25,6 +26,8 @@ export function AppRenderer({ id }: AppRendererProps) {
       return <GitHubApp />;
     case "terminal":
       return <TerminalApp />;
+    case "browser":
+      return <BrowserApp />;
     case "contact":
       return <ContactApp />;
     case "settings":

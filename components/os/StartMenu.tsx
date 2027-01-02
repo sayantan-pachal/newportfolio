@@ -167,7 +167,7 @@ export function StartMenu() {
       {
         label: "Documents & Web",
         apps: OS_APPS.filter((a) =>
-          ["reader", "github", "contact"].includes(a.id)
+          ["reader", "browser", "github", "contact"].includes(a.id)
         ),
       },
     ],

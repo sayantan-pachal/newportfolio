@@ -41,6 +41,7 @@ import {
 import { UserAvatar } from "@/components/os/UserAvatar";
 import { FluentSelect } from "@/components/ui/FluentSelect";
 import { FluentToggle } from "@/components/ui/FluentToggle";
+import { SmartLink } from "@/components/ui/SmartLink";
 import { useWindowDragHandlers } from "@/components/window/WindowFrame";
 
 type SettingsSection =
@@ -1515,18 +1516,17 @@ export function SettingsApp() {
                 </div>
                 <div className="divide-y divide-[var(--settings-border)]">
                   {SOCIALS.map((social) => (
-                    <a
+                    <SmartLink
                       key={social.id}
                       href={social.url}
-                      target="_blank"
-                      rel="noreferrer"
+                      browserTitle={`${social.social} — ${social.username}`}
                       className="flex items-center justify-between px-4 py-2.5 text-[12px] transition-colors hover:bg-[var(--settings-nav-hover)]"
                     >
                       <span className="font-medium">{social.social}</span>
                       <span className="text-[11px] text-[var(--settings-text-muted)]">
                         {social.label} ↗
                       </span>
-                    </a>
+                    </SmartLink>
                   ))}
                 </div>
               </div>

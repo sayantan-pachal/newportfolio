@@ -9,7 +9,7 @@ import {
   type PointerEvent,
 } from "react";
 import { Taskbar } from "./Taskbar";
-import { AppIcon } from "./AppIcon";
+import { AppIcon, ShortcutBadge } from "./AppIcon";
 import { StartMenu } from "./StartMenu";
 import { SearchPanel } from "./SearchPanel";
 import { WindowFrame } from "@/components/window/WindowFrame";
@@ -52,29 +52,52 @@ const DRAG_THRESHOLD_PX = 5;
 
 const ICON_SIZE_METRICS: Record<
   DesktopIconSize,
-  { iconClass: string; boxClass: string; labelClass: string }
+  {
+    cellW: number;
+    cellH: number;
+    iconClass: string;
+    boxClass: string;
+    badgeClass: string;
+    labelClass: string;
+  }
 > = {
   small: {
-    iconClass: "h-7 w-7",
+    cellW: 70,
+    cellH: 84,
+    iconClass: "h-8 w-8",
     boxClass: "h-8 w-8",
+    badgeClass: "h-2.5 w-2.5",
     labelClass: "text-[11px]",
   },
   medium: {
-    iconClass: "h-9 w-9",
+    cellW: DESKTOP_CELL_WIDTH, // 78px
+    cellH: DESKTOP_CELL_HEIGHT, // 94px
+    iconClass: "h-10 w-10",
     boxClass: "h-10 w-10",
-    labelClass: "text-[12px]",
+    badgeClass: "h-3 w-3",
+    labelClass: "text-[11.5px]",
   },
   large: {
-    iconClass: "h-11 w-11",
-    boxClass: "h-12 w-12",
+    cellW: 96,
+    cellH: 112,
+    iconClass: "h-[52px] w-[52px]",
+    boxClass: "h-[52px] w-[52px]",
+    badgeClass: "h-3.5 w-3.5",
     labelClass: "text-[12px]",
   },
 };
 
-function cellToPx(cell: DesktopIconCell): { x: number; y: number } {
+// System shell icons (This PC / File Explorer) omit the shortcut arrow badge
+const SYSTEM_SHELL_ICONS = new Set<AppId>(["about", "projects"]);
+
+function cellToPx(
+  cell: DesktopIconCell,
+  cellW: number,
+  cellH: number
+): { x: number; y: number } {
   return {
-    x: DESKTOP_GRID_PADDING + cell.col * DESKTOP_CELL_WIDTH,
-    y: DESKTOP_GRID_PADDING + cell.row * DESKTOP_CELL_HEIGHT,
+    x: DESKTOP_GRID_PADDING + cell.col * cellW,
+    y: DESKTOP_GRID_PADDING + cell.row * cellH,
   };
 }
 
@@ -82,10 +105,12 @@ function pxToCell(
   x: number,
   y: number,
   maxCols: number,
-  maxRows: number
+  maxRows: number,
+  cellW: number,
+  cellH: number
 ): DesktopIconCell {
-  const col = Math.round((x - DESKTOP_GRID_PADDING) / DESKTOP_CELL_WIDTH);
-  const row = Math.round((y - DESKTOP_GRID_PADDING) / DESKTOP_CELL_HEIGHT);
+  const col = Math.round((x - DESKTOP_GRID_PADDING) / cellW);
+  const row = Math.round((y - DESKTOP_GRID_PADDING) / cellH);
   return {
     col: Math.min(Math.max(0, col), Math.max(0, maxCols - 1)),
     row: Math.min(Math.max(0, row), Math.max(0, maxRows - 1)),
@@ -148,6 +173,10 @@ export function DesktopShell() {
     return () => window.clearTimeout(t);
   }, [activeWallpaperSrc, displayedWallpaper]);
 
+  const iconMetrics = ICON_SIZE_METRICS[settings.desktopIconSize];
+  const activeCellW = iconMetrics.cellW;
+  const activeCellH = iconMetrics.cellH;
+
   // Track desktop workspace dimensions to compute grid bounds & clamp icons
   useEffect(() => {
     const el = mainRef.current;
@@ -156,18 +185,18 @@ export function DesktopShell() {
     const measure = () => {
       const rect = el.getBoundingClientRect();
       const usableW = Math.max(
-        DESKTOP_CELL_WIDTH,
+        activeCellW,
         rect.width - DESKTOP_GRID_PADDING * 2
       );
       const usableH = Math.max(
-        DESKTOP_CELL_HEIGHT,
+        activeCellH,
         rect.height - DESKTOP_GRID_PADDING * 2
       );
       setBounds({
         width: rect.width,
         height: rect.height,
-        maxCols: Math.max(1, Math.floor(usableW / DESKTOP_CELL_WIDTH)),
-        maxRows: Math.max(1, Math.floor(usableH / DESKTOP_CELL_HEIGHT)),
+        maxCols: Math.max(1, Math.floor(usableW / activeCellW)),
+        maxRows: Math.max(1, Math.floor(usableH / activeCellH)),
       });
     };
 
@@ -175,7 +204,7 @@ export function DesktopShell() {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [activeCellW, activeCellH]);
 
   // Dismiss context menu on Escape
   useEffect(() => {
@@ -201,7 +230,7 @@ export function DesktopShell() {
     if (activeShellPanel !== "none") closeShellPanels();
 
     const cell = normalizedPositions[id];
-    const origin = cellToPx(cell);
+    const origin = cellToPx(cell, activeCellW, activeCellH);
     const state: DragState = {
       id,
       pointerId: e.pointerId,
@@ -231,11 +260,11 @@ export function DesktopShell() {
 
     const maxPxX = Math.max(
       DESKTOP_GRID_PADDING,
-      bounds.width - DESKTOP_GRID_PADDING - DESKTOP_CELL_WIDTH
+      bounds.width - DESKTOP_GRID_PADDING - activeCellW
     );
     const maxPxY = Math.max(
       DESKTOP_GRID_PADDING,
-      bounds.height - DESKTOP_GRID_PADDING - DESKTOP_CELL_HEIGHT
+      bounds.height - DESKTOP_GRID_PADDING - activeCellH
     );
 
     const nextX = Math.min(
@@ -247,7 +276,14 @@ export function DesktopShell() {
       maxPxY
     );
 
-    const rawCell = pxToCell(nextX, nextY, bounds.maxCols, bounds.maxRows);
+    const rawCell = pxToCell(
+      nextX,
+      nextY,
+      bounds.maxCols,
+      bounds.maxRows,
+      activeCellW,
+      activeCellH
+    );
     const snapCell = findNearestFreeCell(
       rawCell,
       active.id,
@@ -324,8 +360,9 @@ export function DesktopShell() {
   };
 
   const desktopApps = OS_APPS.filter((app) => app.showOnDesktop);
-  const ghostPx = dragState?.moved ? cellToPx(dragState.snapCell) : null;
-  const iconMetrics = ICON_SIZE_METRICS[settings.desktopIconSize];
+  const ghostPx = dragState?.moved
+    ? cellToPx(dragState.snapCell, activeCellW, activeCellH)
+    : null;
   const fitClass =
     settings.wallpaperFit === "contain"
       ? "object-contain"
@@ -337,7 +374,7 @@ export function DesktopShell() {
     <div className="hidden h-full w-full flex-col md:flex">
       <main
         ref={mainRef}
-        className="relative flex-1 overflow-hidden pl-3 pt-3"
+        className="relative flex-1 overflow-hidden"
         onContextMenu={handleDesktopContextMenu}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
@@ -375,11 +412,11 @@ export function DesktopShell() {
           <div
             aria-hidden="true"
             style={{
-              width: `${DESKTOP_CELL_WIDTH - 8}px`,
-              height: `${DESKTOP_CELL_HEIGHT - 8}px`,
-              transform: `translate3d(${ghostPx.x + 4}px, ${ghostPx.y + 4}px, 0)`,
+              width: `${activeCellW - 4}px`,
+              height: `${activeCellH - 4}px`,
+              transform: `translate3d(${ghostPx.x + 2}px, ${ghostPx.y + 2}px, 0)`,
             }}
-            className="pointer-events-none absolute left-0 top-0 z-10 rounded-[6px] border border-dashed border-[var(--os-accent-ring)] bg-[var(--os-accent-soft)] transition-transform duration-75"
+            className="pointer-events-none absolute left-0 top-0 z-10 rounded-[3px] border border-dashed border-[var(--os-accent-ring)] bg-white/[0.10] transition-transform duration-75"
           />
         )}
 
@@ -395,15 +432,17 @@ export function DesktopShell() {
             const isDraggingThis =
               dragState?.id === app.id && dragState.moved;
             const cell = normalizedPositions[app.id];
-            const restPx = cellToPx(cell);
+            const restPx = cellToPx(cell, activeCellW, activeCellH);
             const renderX = isDraggingThis ? dragState.currentPxX : restPx.x;
             const renderY = isDraggingThis ? dragState.currentPxY : restPx.y;
+            const showShortcut = !SYSTEM_SHELL_ICONS.has(app.id);
 
             return (
               <button
                 key={app.id}
                 type="button"
                 data-desktop-icon={app.id}
+                title={app.name}
                 onPointerDown={(e) => handleIconPointerDown(e, app.id)}
                 onPointerMove={handleIconPointerMove}
                 onPointerUp={handleIconPointerUp}
@@ -415,28 +454,33 @@ export function DesktopShell() {
                   }
                 }}
                 style={{
-                  width: `${DESKTOP_CELL_WIDTH - 8}px`,
-                  transform: `translate3d(${renderX + 4}px, ${renderY + 4}px, 0)${
-                    isDraggingThis ? " scale(1.06)" : ""
+                  width: `${activeCellW - 4}px`,
+                  transform: `translate3d(${renderX + 2}px, ${renderY + 2}px, 0)${
+                    isDraggingThis ? " scale(1.04)" : ""
                   }`,
                 }}
-                className={`pointer-events-auto group absolute left-0 top-0 flex touch-none select-none flex-col items-center gap-1 rounded-[4px] border px-1.5 py-1.5 text-center focus-visible:outline-none ${
+                className={`pointer-events-auto group absolute left-0 top-0 flex touch-none select-none flex-col items-center rounded-[3px] border px-1 py-1.5 text-center focus-visible:border-white/[0.28] focus-visible:bg-white/[0.08] focus-visible:outline-none ${
                   isDraggingThis
-                    ? "z-30 cursor-grabbing border-[var(--os-accent-ring)] bg-[var(--os-accent-soft)] opacity-90 shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
+                    ? "z-30 cursor-grabbing border-white/[0.3] bg-white/[0.16] opacity-90 shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
                     : `cursor-default transition-[transform,background-color,border-color] duration-150 ${
                         isSelected
-                          ? "border-[var(--os-accent-ring)]/60 bg-[var(--os-accent-soft)]"
-                          : "border-transparent hover:border-[var(--os-border-window)] hover:bg-[var(--os-hover)]"
+                          ? "border-white/[0.28] bg-white/[0.16]"
+                          : "border-transparent hover:border-white/[0.18] hover:bg-white/[0.10]"
                       }`
                 }`}
               >
                 <span
-                  className={`pointer-events-none flex items-center justify-center drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)] ${iconMetrics.boxClass}`}
+                  className={`pointer-events-none relative flex items-center justify-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] ${iconMetrics.boxClass}`}
                 >
                   <AppIcon id={app.id} className={iconMetrics.iconClass} />
+                  {showShortcut && (
+                    <ShortcutBadge
+                      className={`absolute bottom-[1px] left-[1px] ${iconMetrics.badgeClass}`}
+                    />
+                  )}
                 </span>
                 <span
-                  className={`pointer-events-none win11-icon-label font-normal leading-tight ${iconMetrics.labelClass}`}
+                  className={`pointer-events-none win11-icon-label mt-[3px] line-clamp-2 break-words font-normal leading-[1.28] ${iconMetrics.labelClass}`}
                 >
                   {app.name}
                 </span>

@@ -7,6 +7,7 @@ import {
   type FallbackRepo,
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
+import { SmartLink } from "@/components/ui/SmartLink";
 
 const CACHE_KEY = "sayantan_os_github_repos_v1";
 
@@ -123,14 +124,13 @@ export function GitHubApp() {
                   : "Local snapshot"}
             </p>
           </div>
-          <a
+          <SmartLink
             href={PORTFOLIO_PROFILE.githubUrl}
-            target="_blank"
-            rel="noreferrer"
+            browserTitle={`GitHub — @${PORTFOLIO_PROFILE.githubUsername}`}
             className="fluent-btn-secondary rounded-md px-2 py-1 text-[11px] font-medium"
           >
             Profile ↗
-          </a>
+          </SmartLink>
         </div>
 
         <ul className="flex-1 divide-y divide-[var(--os-border-subtle)] overflow-auto">
@@ -200,23 +200,21 @@ export function GitHubApp() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {activeRepo.homepage && (
-                  <a
+                  <SmartLink
                     href={activeRepo.homepage}
-                    target="_blank"
-                    rel="noreferrer"
+                    browserTitle={`${activeRepo.name} — Live Demo`}
                     className="fluent-btn-primary rounded-lg px-3.5 py-1.5 text-xs font-semibold"
                   >
                     Live Demo ↗
-                  </a>
+                  </SmartLink>
                 )}
-                <a
+                <SmartLink
                   href={activeRepo.html_url}
-                  target="_blank"
-                  rel="noreferrer"
+                  browserTitle={activeRepo.full_name}
                   className="fluent-btn-secondary rounded-lg px-3.5 py-1.5 text-xs font-medium"
                 >
                   Open Repo ↗
-                </a>
+                </SmartLink>
               </div>
             </div>
 

@@ -14,6 +14,7 @@ import {
 import { useWindowManager } from "@/lib/windowStore";
 import { UserAvatar } from "@/components/os/UserAvatar";
 import { PdfFileIcon } from "@/components/os/AppIcon";
+import { SmartLink } from "@/components/ui/SmartLink";
 
 type AboutTab = "overview" | "education" | "certifications" | "badges" | "skills";
 
@@ -359,14 +360,13 @@ export function AboutApp() {
                           <span>View PDF</span>
                         </button>
                       )}
-                      <a
+                      <SmartLink
                         href={cert.verifyUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                        browserTitle={cert.name}
                         className="rounded-[5px] border border-[var(--settings-border)] bg-transparent px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
                       >
                         Verify ↗
-                      </a>
+                      </SmartLink>
                     </div>
                   </div>
                 ))}
@@ -380,14 +380,13 @@ export function AboutApp() {
                 <h1 className="text-[24px] font-semibold tracking-tight">
                   Badges & Awards
                 </h1>
-                <a
+                <SmartLink
                   href={PORTFOLIO_PROFILE.credlyUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                  browserTitle="Credly Profile"
                   className="text-[12px] font-medium text-[var(--os-accent-ring)] hover:underline"
                 >
                   Credly Profile ↗
-                </a>
+                </SmartLink>
               </div>
 
               <section>
@@ -396,11 +395,10 @@ export function AboutApp() {
                 </h2>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {BADGES.map((badge) => (
-                    <a
+                    <SmartLink
                       key={badge.id}
                       href={badge.verifyUrl}
-                      target="_blank"
-                      rel="noreferrer"
+                      browserTitle={badge.name}
                       className="settings-card settings-card-interactive flex items-center justify-between gap-3 rounded-[8px] px-4 py-3 text-[12.5px]"
                     >
                       <div className="min-w-0">
@@ -414,7 +412,7 @@ export function AboutApp() {
                       <span className="shrink-0 text-[12px] text-[var(--os-accent-ring)]">
                         ↗
                       </span>
-                    </a>
+                    </SmartLink>
                   ))}
                 </div>
               </section>

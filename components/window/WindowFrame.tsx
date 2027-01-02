@@ -54,7 +54,7 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
   const app = apps[id];
   const win = windows[id];
   const isActive = activeAppId === id;
-  const useSeamlessChrome = id === "settings";
+  const useSeamlessChrome = id === "settings" || id === "browser";
 
   const dragRef = useRef<{
     startX: number;

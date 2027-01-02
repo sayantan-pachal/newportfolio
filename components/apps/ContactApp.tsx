@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { PORTFOLIO_PROFILE, SOCIALS } from "@/lib/portfolioData";
 import { UserAvatar } from "@/components/os/UserAvatar";
+import { SmartLink } from "@/components/ui/SmartLink";
 
 function SocialBrandIcon({ name }: { name: string }) {
   const key = name.toLowerCase();
@@ -216,11 +217,10 @@ export function ContactApp() {
           </p>
           <nav className="flex flex-col gap-0.5" aria-label="Social channels">
             {SOCIALS.map((s) => (
-              <a
+              <SmartLink
                 key={s.id}
                 href={s.url}
-                target="_blank"
-                rel="noreferrer"
+                browserTitle={`${s.social} — ${s.username}`}
                 className="group flex items-center justify-between gap-2.5 rounded-[6px] px-2.5 py-2 text-[12px] transition-colors hover:bg-[var(--settings-nav-hover)]"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -237,7 +237,7 @@ export function ContactApp() {
                 <span className="text-[11px] text-[var(--os-text-muted)] opacity-0 transition-opacity group-hover:opacity-100">
                   ↗
                 </span>
-              </a>
+              </SmartLink>
             ))}
           </nav>
         </div>

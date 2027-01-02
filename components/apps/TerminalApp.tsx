@@ -24,6 +24,8 @@ import {
   VFS_FILES,
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
+import { looksLikeUrl, parseOmniboxInput } from "@/lib/browserUtils";
+import { SmartLink } from "@/components/ui/SmartLink";
 
 type LineKind = "system" | "user" | "output" | "success" | "warning" | "error";
 
@@ -64,6 +66,7 @@ const COMMAND_LIST = [
   "type",
   "open",
   "start",
+  "browse",
   "sudo",
   "clear",
   "cls",
@@ -102,16 +105,14 @@ function renderWithLinks(text: string): ReactNode {
   if (parts.length === 1) return text;
   return parts.map((part, i) =>
     part.startsWith("http://") || part.startsWith("https://") ? (
-      <a
+      <SmartLink
         key={i}
         href={part}
-        target="_blank"
-        rel="noreferrer"
         onClick={(e) => e.stopPropagation()}
         className="underline decoration-[#60cdff]/60 underline-offset-2 hover:text-[#60cdff]"
       >
         {part}
-      </a>
+      </SmartLink>
     ) : (
       part
     )
@@ -119,7 +120,7 @@ function renderWithLinks(text: string): ReactNode {
 }
 
 export function TerminalApp() {
-  const { openApp, openDocument } = useWindowManager();
+  const { openApp, openDocument, openInBrowser } = useWindowManager();
 
   const [input, setInput] = useState("");
   const [cwd, setCwd] = useState("~");
@@ -474,7 +475,61 @@ export function TerminalApp() {
       return;
     }
 
+    if (cmd === "browse") {
+      if (!arg) {
+        openApp("browser");
+        pushLines([promptLine, { kind: "success", text: "Launching Browser..." }]);
+        return;
+      }
+      const parsedTarget = parseOmniboxInput(arg);
+      if (parsedTarget.kind === "pdf") {
+        if (parsedTarget.docId) {
+          openDocument(parsedTarget.docId);
+          pushLines([
+            promptLine,
+            { kind: "success", text: "Opening PDF in Adobe Acrobat..." },
+          ]);
+        } else {
+          pushLines([
+            promptLine,
+            { kind: "error", text: `PDF not found: ${arg}` },
+          ]);
+        }
+        return;
+      }
+      if (parsedTarget.kind === "error") {
+        pushLines([promptLine, { kind: "error", text: parsedTarget.reason }]);
+        return;
+      }
+      const targetUrl = parsedTarget.url;
+      openInBrowser(targetUrl);
+      pushLines([
+        promptLine,
+        { kind: "success", text: `Opening ${targetUrl} in Browser...` },
+      ]);
+      return;
+    }
+
     if (cmd === "open" || cmd === "start") {
+      if (arg && looksLikeUrl(arg)) {
+        const parsedTarget = parseOmniboxInput(arg);
+        if (parsedTarget.kind === "error") {
+          pushLines([promptLine, { kind: "error", text: parsedTarget.reason }]);
+          return;
+        }
+        if (parsedTarget.kind === "external" || parsedTarget.kind === "self") {
+          openInBrowser(parsedTarget.url);
+          pushLines([
+            promptLine,
+            {
+              kind: "success",
+              text: `Opening ${parsedTarget.url} in Browser...`,
+            },
+          ]);
+          return;
+        }
+      }
+
       if (argLower === "resume" || argLower === "resume.pdf") {
         openDocument(RESUME_DOC_ID);
         pushLines([

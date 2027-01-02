@@ -14,6 +14,7 @@ import {
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
 import { PdfFileIcon } from "@/components/os/AppIcon";
+import { SmartLink } from "@/components/ui/SmartLink";
 
 type HomeFilter = "home" | "starred" | "recent" | "all" | DocumentCategory;
 
@@ -648,14 +649,13 @@ export function AdobeReaderApp() {
                   </dl>
 
                   {activeDoc.verifyUrl && (
-                    <a
+                    <SmartLink
                       href={activeDoc.verifyUrl}
-                      target="_blank"
-                      rel="noreferrer"
+                      browserTitle={activeDoc.title}
                       className="fluent-btn-secondary mt-1 block w-full rounded-[5px] py-1.5 text-center text-[11px] font-medium"
                     >
                       Verify Credential ↗
-                    </a>
+                    </SmartLink>
                   )}
                 </div>
 
@@ -844,14 +844,13 @@ export function AdobeReaderApp() {
                         </button>
                       )}
                       {activeDoc.verifyUrl && (
-                        <a
+                        <SmartLink
                           href={activeDoc.verifyUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                          browserTitle={activeDoc.title}
                           className="text-xs font-medium text-[var(--os-accent)] underline underline-offset-2"
                         >
                           Verify Credential ↗
-                        </a>
+                        </SmartLink>
                       )}
                     </div>
                   </div>

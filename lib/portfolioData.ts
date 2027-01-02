@@ -7,6 +7,7 @@ export type AppId =
   | "projects"
   | "github"
   | "terminal"
+  | "browser"
   | "contact"
   | "settings";
 
@@ -744,6 +745,20 @@ export const OS_APPS: OSAppDefinition[] = [
     defaultPosition: { x: 212, y: 70 },
   },
   {
+    id: "browser",
+    name: "Browser",
+    shortName: "Browser",
+    route: "/browser",
+    description:
+      "Multi-tab in-OS web browser with live embeds, smart link previews, bookmarks, and history.",
+    showOnDesktop: true,
+    pinnedOnTaskbar: true,
+    pinnedOnDock: true,
+    accentColor: "#0ea5e9",
+    defaultSize: { width: 1020, height: 660 },
+    defaultPosition: { x: 104, y: 26 },
+  },
+  {
     id: "contact",
     name: "Contact",
     shortName: "Mail",
@@ -1210,6 +1225,12 @@ export const OG_CARDS: Record<
     title: "SayantanOS Terminal",
     subtitle: "Interactive shell with virtual files and PDF/app launchers",
     accent: "#10b981",
+  },
+  browser: {
+    badge: "In-OS Web Browser",
+    title: "SayantanOS Browser",
+    subtitle: "Multi-tab Edge-style browser with smart link previews, bookmarks & history",
+    accent: "#0ea5e9",
   },
   contact: {
     badge: "Mail & Social",

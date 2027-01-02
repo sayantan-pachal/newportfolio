@@ -12,6 +12,7 @@ import {
 } from "@/lib/portfolioData";
 import { useWindowManager } from "@/lib/windowStore";
 import { AppIcon, PdfFileIcon } from "@/components/os/AppIcon";
+import { SmartLink } from "@/components/ui/SmartLink";
 import { FluentSelect } from "@/components/ui/FluentSelect";
 
 type ViewMode = "details" | "tiles";
@@ -714,24 +715,32 @@ export function ProjectsApp() {
 
               <div className="flex flex-wrap gap-2.5 pb-4">
                 {selectedCaseStudy.liveUrl && (
-                  <a
+                  <SmartLink
                     href={selectedCaseStudy.liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                    browserTitle={selectedCaseStudy.title}
+                    browserMeta={{
+                      title: selectedCaseStudy.title,
+                      description: selectedCaseStudy.summary,
+                      thumbnailUrl: selectedCaseStudy.thumbnailUrl,
+                    }}
                     className="fluent-btn-primary rounded-[6px] px-4 py-2 text-xs font-semibold"
                   >
                     Visit Live App ↗
-                  </a>
+                  </SmartLink>
                 )}
                 {selectedCaseStudy.githubUrl && (
-                  <a
+                  <SmartLink
                     href={selectedCaseStudy.githubUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                    browserTitle={`${selectedCaseStudy.title} — Repository`}
+                    browserMeta={{
+                      title: selectedCaseStudy.title,
+                      description: selectedCaseStudy.summary,
+                      thumbnailUrl: selectedCaseStudy.thumbnailUrl,
+                    }}
                     className="fluent-btn-secondary rounded-[6px] px-4 py-2 text-xs font-medium"
                   >
                     View Source Repo ↗
-                  </a>
+                  </SmartLink>
                 )}
               </div>
             </div>
@@ -1098,14 +1107,13 @@ export function ProjectsApp() {
                       Open
                     </button>
                     {activeDocPreview.verifyUrl && (
-                      <a
+                      <SmartLink
                         href={activeDocPreview.verifyUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                        browserTitle={activeDocPreview.title}
                         className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
                       >
                         Verify Credential ↗
-                      </a>
+                      </SmartLink>
                     )}
                   </div>
                 </>
@@ -1155,24 +1163,32 @@ export function ProjectsApp() {
                       Open Case Study
                     </button>
                     {activePreview.liveUrl && (
-                      <a
+                      <SmartLink
                         href={activePreview.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                        browserTitle={activePreview.title}
+                        browserMeta={{
+                          title: activePreview.title,
+                          description: activePreview.summary,
+                          thumbnailUrl: activePreview.thumbnailUrl,
+                        }}
                         className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
                       >
                         Live Site ↗
-                      </a>
+                      </SmartLink>
                     )}
                     {activePreview.githubUrl && (
-                      <a
+                      <SmartLink
                         href={activePreview.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                        browserTitle={`${activePreview.title} — Repository`}
+                        browserMeta={{
+                          title: activePreview.title,
+                          description: activePreview.summary,
+                          thumbnailUrl: activePreview.thumbnailUrl,
+                        }}
                         className="fluent-btn-secondary w-full rounded-[6px] py-1.5 text-center text-[11px] font-medium"
                       >
                         GitHub Repo ↗
-                      </a>
+                      </SmartLink>
                     )}
                   </div>
                 </>

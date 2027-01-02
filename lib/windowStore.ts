@@ -22,6 +22,38 @@ import {
   type OSAppDefinition,
 } from "./portfolioData";
 
+import {
+  BROWSER_NEW_TAB_URL,
+  extractDomain,
+  getDefaultBookmarks,
+  isValidBookmarkUrl,
+  matchPdfDocId,
+  parseOmniboxInput,
+  type BrowserLinkMeta,
+} from "./browserUtils";
+
+export interface BrowserTab {
+  id: string;
+  url: string;
+  title: string;
+  backStack: string[];
+  forwardStack: string[];
+  reloadNonce: number;
+  embedOverride?: boolean;
+  meta?: BrowserLinkMeta;
+}
+
+export interface BrowserHistoryEntry {
+  url: string;
+  title: string;
+  visitedAt: string;
+}
+
+export interface BrowserBookmark {
+  url: string;
+  title: string;
+}
+
 export interface WindowPosition {
   x: number;
   y: number;
@@ -72,6 +104,10 @@ export interface WindowManagerState {
   activeReaderTabId: string | "home";
   recentDocIds: string[];
   starredDocIds: string[];
+  browserTabs: BrowserTab[];
+  activeBrowserTabId: string;
+  browserHistory: BrowserHistoryEntry[];
+  browserBookmarks: BrowserBookmark[];
 }
 
 export interface WindowManagerContextValue extends WindowManagerState {
@@ -109,6 +145,24 @@ export interface WindowManagerContextValue extends WindowManagerState {
   closeReaderTab: (docId: string) => void;
   setActiveReaderTab: (tabId: string | "home") => void;
   toggleStarDocument: (docId: string) => void;
+  openInBrowser: (
+    url: string,
+    options?: { title?: string; newTab?: boolean; meta?: BrowserLinkMeta }
+  ) => void;
+  newBrowserTab: (url?: string) => void;
+  navigateBrowserTab: (
+    tabId: string,
+    input: string,
+    options?: { title?: string; meta?: BrowserLinkMeta }
+  ) => void;
+  browserBack: (tabId: string) => void;
+  browserForward: (tabId: string) => void;
+  reloadBrowserTab: (tabId: string) => void;
+  closeBrowserTab: (tabId: string) => void;
+  setActiveBrowserTab: (tabId: string) => void;
+  toggleBookmark: (url: string, title?: string) => void;
+  setTabEmbedOverride: (tabId: string, override: boolean) => void;
+  clearBrowserHistory: () => void;
 }
 
 export const DEFAULT_WINDOW_SIZE: WindowSize = {
@@ -120,15 +174,17 @@ export const WINDOW_CASCADE_OFFSET = 28;
 export const DESKTOP_TASKBAR_HEIGHT = 48;
 export const DESKTOP_HEADER_HEIGHT = 0;
 
-export const DESKTOP_GRID_PADDING = 16;
-export const DESKTOP_CELL_WIDTH = 88;
-export const DESKTOP_CELL_HEIGHT = 96;
+export const DESKTOP_GRID_PADDING = 6;
+export const DESKTOP_CELL_WIDTH = 78;
+export const DESKTOP_CELL_HEIGHT = 94;
 
 export const DESKTOP_LAYOUT_STORAGE_KEY = "sayantanos_desktop_layout_v2";
 export const TASKBAR_ORDER_STORAGE_KEY = "sayantan_os_taskbar_order_v1";
 export const READER_STORAGE_KEY = "sayantanos_reader_v1";
+export const BROWSER_STORAGE_KEY = "sayantanos_browser_v1";
 
 const MAX_RECENT_DOCS = 12;
+const MAX_BROWSER_HISTORY = 40;
 const DEFAULT_MAX_ROWS_PER_COL = 5;
 
 export const DEFAULT_TASKBAR_ORDER: AppId[] = OS_APPS.filter(
@@ -152,7 +208,8 @@ export function getDefaultIconPositions(): DesktopIconPositions {
     github: { col: 0, row: 3 },
     terminal: { col: 0, row: 4 },
     contact: { col: 1, row: 0 },
-    settings: { col: 1, row: 1 },
+    browser: { col: 1, row: 1 },
+    settings: { col: 1, row: 2 },
   };
 }
 
@@ -412,9 +469,143 @@ function parsePath(path: string): {
   return { appId: null, subPath: "" };
 }
 
+function makeBrowserTabId(): string {
+  return `bt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function titleForBrowserUrl(url: string, fallback?: string): string {
+  if (fallback?.trim()) return fallback.trim();
+  if (url === "browser://newtab") return "New Tab";
+  if (url === "browser://bookmarks") return "Bookmarks";
+  if (url === "browser://history") return "History";
+  if (url.startsWith("browser://search")) {
+    const q = new URLSearchParams(url.split("?")[1] ?? "").get("q") ?? "";
+    return q ? `Search: ${q}` : "Search";
+  }
+  if (url === "/llms.txt") return "llms.txt";
+  return extractDomain(url);
+}
+
+function createDefaultBrowserTab(): BrowserTab {
+  return {
+    id: "bt-initial",
+    url: BROWSER_NEW_TAB_URL,
+    title: "New Tab",
+    backStack: [],
+    forwardStack: [],
+    reloadNonce: 0,
+  };
+}
+
+function sanitizeBrowserState(raw: unknown): {
+  browserTabs: BrowserTab[];
+  activeBrowserTabId: string;
+  browserHistory: BrowserHistoryEntry[];
+  browserBookmarks: BrowserBookmark[];
+} | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+
+  const browserTabs: BrowserTab[] = [];
+  if (Array.isArray(obj.browserTabs)) {
+    for (const item of obj.browserTabs) {
+      if (
+        item &&
+        typeof item === "object" &&
+        typeof (item as BrowserTab).id === "string" &&
+        typeof (item as BrowserTab).url === "string"
+      ) {
+        const t = item as BrowserTab;
+        browserTabs.push({
+          id: t.id,
+          url: t.url,
+          title:
+            typeof t.title === "string" && t.title.trim()
+              ? t.title
+              : titleForBrowserUrl(t.url),
+          backStack: Array.isArray(t.backStack)
+            ? t.backStack.filter((x): x is string => typeof x === "string").slice(-20)
+            : [],
+          forwardStack: Array.isArray(t.forwardStack)
+            ? t.forwardStack.filter((x): x is string => typeof x === "string").slice(-20)
+            : [],
+          reloadNonce: 0,
+          embedOverride: t.embedOverride === true ? true : undefined,
+        });
+      }
+    }
+  }
+
+  const finalTabs =
+    browserTabs.length > 0 ? browserTabs : [createDefaultBrowserTab()];
+
+  const activeBrowserTabId =
+    typeof obj.activeBrowserTabId === "string" &&
+    finalTabs.some((t) => t.id === obj.activeBrowserTabId)
+      ? obj.activeBrowserTabId
+      : finalTabs[0].id;
+
+  const browserHistory: BrowserHistoryEntry[] = [];
+  if (Array.isArray(obj.browserHistory)) {
+    for (const entry of obj.browserHistory) {
+      if (
+        entry &&
+        typeof entry === "object" &&
+        typeof (entry as BrowserHistoryEntry).url === "string" &&
+        typeof (entry as BrowserHistoryEntry).title === "string"
+      ) {
+        const h = entry as BrowserHistoryEntry;
+        browserHistory.push({
+          url: h.url,
+          title: h.title,
+          visitedAt:
+            typeof h.visitedAt === "string"
+              ? h.visitedAt
+              : new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  const browserBookmarks: BrowserBookmark[] = [];
+  if (Array.isArray(obj.browserBookmarks)) {
+    const seen = new Set<string>();
+    for (const b of obj.browserBookmarks) {
+      if (
+        b &&
+        typeof b === "object" &&
+        typeof (b as BrowserBookmark).url === "string" &&
+        isValidBookmarkUrl((b as BrowserBookmark).url) &&
+        !seen.has((b as BrowserBookmark).url)
+      ) {
+        const bm = b as BrowserBookmark;
+        seen.add(bm.url);
+        browserBookmarks.push({
+          url: bm.url,
+          title:
+            typeof bm.title === "string" && bm.title.trim()
+              ? bm.title
+              : titleForBrowserUrl(bm.url),
+        });
+      }
+    }
+  } else {
+    browserBookmarks.push(...getDefaultBookmarks());
+  }
+
+  return {
+    browserTabs: finalTabs,
+    activeBrowserTabId,
+    browserHistory: browserHistory.slice(0, MAX_BROWSER_HISTORY),
+    browserBookmarks,
+  };
+}
+
 function buildUrlForState(state: WindowManagerState): string {
   const id = state.activeAppId;
   if (!id) return "/";
+
+  if (id === "browser") return "/browser";
 
   if (id === "reader") {
     if (state.activeReaderTabId === "home") return "/reader";
@@ -466,6 +657,8 @@ function createInitialState(initialPath: string): WindowManagerState {
   const activeReaderTabId: string | "home" = initialDoc ? initialDoc.id : "home";
   const recentDocIds: string[] = initialDoc ? [initialDoc.id] : [RESUME_DOC_ID];
 
+  const initialBrowserTab = createDefaultBrowserTab();
+
   return {
     apps: APP_REGISTRY,
     windows,
@@ -481,6 +674,10 @@ function createInitialState(initialPath: string): WindowManagerState {
     activeReaderTabId,
     recentDocIds,
     starredDocIds: [...DEFAULT_STARRED_DOC_IDS],
+    browserTabs: [initialBrowserTab],
+    activeBrowserTabId: initialBrowserTab.id,
+    browserHistory: [],
+    browserBookmarks: getDefaultBookmarks(),
   };
 }
 
@@ -530,6 +727,12 @@ type Action =
         recentDocIds: string[];
         starredDocIds: string[];
       } | null;
+      browser?: {
+        browserTabs: BrowserTab[];
+        activeBrowserTabId: string;
+        browserHistory: BrowserHistoryEntry[];
+        browserBookmarks: BrowserBookmark[];
+      } | null;
     }
   | {
       type: "MOVE_DESKTOP_ICON";
@@ -542,7 +745,30 @@ type Action =
   | { type: "OPEN_DOCUMENT"; docId: string }
   | { type: "CLOSE_READER_TAB"; docId: string }
   | { type: "SET_ACTIVE_READER_TAB"; tabId: string | "home" }
-  | { type: "TOGGLE_STAR_DOCUMENT"; docId: string };
+  | { type: "TOGGLE_STAR_DOCUMENT"; docId: string }
+  | {
+      type: "OPEN_IN_BROWSER";
+      url: string;
+      title?: string;
+      newTab?: boolean;
+      meta?: BrowserLinkMeta;
+    }
+  | { type: "NEW_BROWSER_TAB"; url?: string }
+  | {
+      type: "NAVIGATE_BROWSER_TAB";
+      tabId: string;
+      url: string;
+      title?: string;
+      meta?: BrowserLinkMeta;
+    }
+  | { type: "BROWSER_BACK"; tabId: string }
+  | { type: "BROWSER_FORWARD"; tabId: string }
+  | { type: "RELOAD_BROWSER_TAB"; tabId: string }
+  | { type: "CLOSE_BROWSER_TAB"; tabId: string }
+  | { type: "SET_ACTIVE_BROWSER_TAB"; tabId: string }
+  | { type: "TOGGLE_BOOKMARK"; url: string; title?: string }
+  | { type: "SET_TAB_EMBED_OVERRIDE"; tabId: string; override: boolean }
+  | { type: "CLEAR_BROWSER_HISTORY" };
 
 function reducer(state: WindowManagerState, action: Action): WindowManagerState {
   switch (action.type) {
@@ -836,6 +1062,50 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         };
       }
 
+      // Inside Browser, Back steps through tab backStack -> newtab -> minimize
+      if (state.activeAppId === "browser") {
+        const activeTab = state.browserTabs.find(
+          (t) => t.id === state.activeBrowserTabId
+        );
+        if (activeTab && activeTab.backStack.length > 0) {
+          const prevUrl = activeTab.backStack[activeTab.backStack.length - 1];
+          return {
+            ...state,
+            browserTabs: state.browserTabs.map((t) =>
+              t.id === activeTab.id
+                ? {
+                    ...t,
+                    url: prevUrl,
+                    title: titleForBrowserUrl(prevUrl),
+                    backStack: t.backStack.slice(0, -1),
+                    forwardStack: [t.url, ...t.forwardStack].slice(0, 20),
+                    embedOverride: undefined,
+                    meta: undefined,
+                  }
+                : t
+            ),
+          };
+        }
+        if (activeTab && activeTab.url !== BROWSER_NEW_TAB_URL) {
+          return {
+            ...state,
+            browserTabs: state.browserTabs.map((t) =>
+              t.id === activeTab.id
+                ? {
+                    ...t,
+                    url: BROWSER_NEW_TAB_URL,
+                    title: "New Tab",
+                    backStack: [],
+                    forwardStack: [t.url, ...t.forwardStack].slice(0, 20),
+                    embedOverride: undefined,
+                    meta: undefined,
+                  }
+                : t
+            ),
+          };
+        }
+      }
+
       const activeWin = state.windows[state.activeAppId];
       if (activeWin.routeStack.length > 1) {
         return {
@@ -1068,8 +1338,289 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         activeReaderTabId,
         recentDocIds,
         starredDocIds,
+        browserTabs: action.browser?.browserTabs ?? state.browserTabs,
+        activeBrowserTabId:
+          action.browser?.activeBrowserTabId ?? state.activeBrowserTabId,
+        browserHistory: action.browser?.browserHistory ?? state.browserHistory,
+        browserBookmarks:
+          action.browser?.browserBookmarks ?? state.browserBookmarks,
       };
     }
+
+    case "OPEN_IN_BROWSER": {
+      const nextZ = state.topZIndex + 1;
+      const existingWin = state.windows.browser;
+      const title = titleForBrowserUrl(action.url, action.title);
+      const isInternal = action.url.startsWith("browser://");
+
+      const nextHistory = isInternal
+        ? state.browserHistory
+        : [
+            { url: action.url, title, visitedAt: new Date().toISOString() },
+            ...state.browserHistory.filter((h) => h.url !== action.url),
+          ].slice(0, MAX_BROWSER_HISTORY);
+
+      // Reuse already-open tab with the exact same URL
+      const matchingTab = !action.newTab
+        ? state.browserTabs.find((t) => t.url === action.url)
+        : undefined;
+
+      if (matchingTab) {
+        return {
+          ...state,
+          topZIndex: nextZ,
+          activeAppId: "browser",
+          activeShellPanel: "none",
+          searchSeedQuery: "",
+          isRecentsOpen: false,
+          activeBrowserTabId: matchingTab.id,
+          browserHistory: nextHistory,
+          browserTabs: state.browserTabs.map((t) =>
+            t.id === matchingTab.id
+              ? { ...t, title, meta: action.meta ?? t.meta }
+              : t
+          ),
+          windows: {
+            ...state.windows,
+            browser: {
+              ...existingWin,
+              isOpen: true,
+              isMinimized: false,
+              zIndex: nextZ,
+            },
+          },
+        };
+      }
+
+      // If single tab is currently on blank New Tab, navigate in place
+      const onlyTab =
+        !action.newTab &&
+        state.browserTabs.length === 1 &&
+        state.browserTabs[0].url === BROWSER_NEW_TAB_URL
+          ? state.browserTabs[0]
+          : null;
+
+      if (onlyTab) {
+        return {
+          ...state,
+          topZIndex: nextZ,
+          activeAppId: "browser",
+          activeShellPanel: "none",
+          searchSeedQuery: "",
+          isRecentsOpen: false,
+          activeBrowserTabId: onlyTab.id,
+          browserHistory: nextHistory,
+          browserTabs: [
+            {
+              ...onlyTab,
+              url: action.url,
+              title,
+              backStack: [BROWSER_NEW_TAB_URL],
+              forwardStack: [],
+              embedOverride: undefined,
+              meta: action.meta,
+            },
+          ],
+          windows: {
+            ...state.windows,
+            browser: {
+              ...existingWin,
+              isOpen: true,
+              isMinimized: false,
+              zIndex: nextZ,
+            },
+          },
+        };
+      }
+
+      const newTab: BrowserTab = {
+        id: makeBrowserTabId(),
+        url: action.url,
+        title,
+        backStack: [],
+        forwardStack: [],
+        reloadNonce: 0,
+        meta: action.meta,
+      };
+      return {
+        ...state,
+        topZIndex: nextZ,
+        activeAppId: "browser",
+        activeShellPanel: "none",
+        searchSeedQuery: "",
+        isRecentsOpen: false,
+        activeBrowserTabId: newTab.id,
+        browserTabs: [...state.browserTabs, newTab],
+        browserHistory: nextHistory,
+        windows: {
+          ...state.windows,
+          browser: {
+            ...existingWin,
+            isOpen: true,
+            isMinimized: false,
+            zIndex: nextZ,
+          },
+        },
+      };
+    }
+
+    case "NEW_BROWSER_TAB": {
+      const targetUrl = action.url ?? BROWSER_NEW_TAB_URL;
+      const tab: BrowserTab = {
+        id: makeBrowserTabId(),
+        url: targetUrl,
+        title: titleForBrowserUrl(targetUrl),
+        backStack: [],
+        forwardStack: [],
+        reloadNonce: 0,
+      };
+      return {
+        ...state,
+        browserTabs: [...state.browserTabs, tab],
+        activeBrowserTabId: tab.id,
+      };
+    }
+
+    case "NAVIGATE_BROWSER_TAB": {
+      const target = state.browserTabs.find((t) => t.id === action.tabId);
+      if (!target) return state;
+      const title = titleForBrowserUrl(action.url, action.title);
+      const isInternal = action.url.startsWith("browser://");
+      const nextHistory = isInternal
+        ? state.browserHistory
+        : [
+            { url: action.url, title, visitedAt: new Date().toISOString() },
+            ...state.browserHistory.filter((h) => h.url !== action.url),
+          ].slice(0, MAX_BROWSER_HISTORY);
+
+      return {
+        ...state,
+        browserHistory: nextHistory,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId
+            ? {
+                ...t,
+                url: action.url,
+                title,
+                backStack:
+                  t.url === action.url
+                    ? t.backStack
+                    : [...t.backStack, t.url].slice(-20),
+                forwardStack: [],
+                embedOverride: undefined,
+                meta: action.meta,
+              }
+            : t
+        ),
+      };
+    }
+
+    case "BROWSER_BACK": {
+      const target = state.browserTabs.find((t) => t.id === action.tabId);
+      if (!target || target.backStack.length === 0) return state;
+      const prevUrl = target.backStack[target.backStack.length - 1];
+      return {
+        ...state,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId
+            ? {
+                ...t,
+                url: prevUrl,
+                title: titleForBrowserUrl(prevUrl),
+                backStack: t.backStack.slice(0, -1),
+                forwardStack: [t.url, ...t.forwardStack].slice(0, 20),
+                embedOverride: undefined,
+                meta: undefined,
+              }
+            : t
+        ),
+      };
+    }
+
+    case "BROWSER_FORWARD": {
+      const target = state.browserTabs.find((t) => t.id === action.tabId);
+      if (!target || target.forwardStack.length === 0) return state;
+      const nextUrl = target.forwardStack[0];
+      return {
+        ...state,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId
+            ? {
+                ...t,
+                url: nextUrl,
+                title: titleForBrowserUrl(nextUrl),
+                backStack: [...t.backStack, t.url].slice(-20),
+                forwardStack: t.forwardStack.slice(1),
+                embedOverride: undefined,
+                meta: undefined,
+              }
+            : t
+        ),
+      };
+    }
+
+    case "RELOAD_BROWSER_TAB":
+      return {
+        ...state,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId ? { ...t, reloadNonce: t.reloadNonce + 1 } : t
+        ),
+      };
+
+    case "CLOSE_BROWSER_TAB": {
+      const idx = state.browserTabs.findIndex((t) => t.id === action.tabId);
+      if (idx === -1) return state;
+      const remaining = state.browserTabs.filter((t) => t.id !== action.tabId);
+      if (remaining.length === 0) {
+        const fresh = createDefaultBrowserTab();
+        return {
+          ...state,
+          browserTabs: [fresh],
+          activeBrowserTabId: fresh.id,
+        };
+      }
+      const nextActive =
+        state.activeBrowserTabId === action.tabId
+          ? remaining[Math.min(idx, remaining.length - 1)].id
+          : state.activeBrowserTabId;
+      return {
+        ...state,
+        browserTabs: remaining,
+        activeBrowserTabId: nextActive,
+      };
+    }
+
+    case "SET_ACTIVE_BROWSER_TAB":
+      if (!state.browserTabs.some((t) => t.id === action.tabId)) return state;
+      return { ...state, activeBrowserTabId: action.tabId };
+
+    case "TOGGLE_BOOKMARK": {
+      if (!isValidBookmarkUrl(action.url)) return state;
+      const exists = state.browserBookmarks.some((b) => b.url === action.url);
+      return {
+        ...state,
+        browserBookmarks: exists
+          ? state.browserBookmarks.filter((b) => b.url !== action.url)
+          : [
+              {
+                url: action.url,
+                title: titleForBrowserUrl(action.url, action.title),
+              },
+              ...state.browserBookmarks,
+            ],
+      };
+    }
+
+    case "SET_TAB_EMBED_OVERRIDE":
+      return {
+        ...state,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId ? { ...t, embedOverride: action.override } : t
+        ),
+      };
+
+    case "CLEAR_BROWSER_HISTORY":
+      return { ...state, browserHistory: [] };
 
     case "MOVE_DESKTOP_ICON": {
       const resolved = findNearestFreeCell(
@@ -1143,6 +1694,7 @@ export function WindowManagerProvider({
     let savedPositions: DesktopIconPositions | null = null;
     let savedOrder: AppId[] | null = null;
     let savedReader: ReturnType<typeof sanitizeReaderState> = null;
+    let savedBrowser: ReturnType<typeof sanitizeBrowserState> = null;
 
     try {
       const rawPos = window.localStorage.getItem(DESKTOP_LAYOUT_STORAGE_KEY);
@@ -1157,16 +1709,21 @@ export function WindowManagerProvider({
       if (rawReader) {
         savedReader = sanitizeReaderState(JSON.parse(rawReader));
       }
+      const rawBrowser = window.localStorage.getItem(BROWSER_STORAGE_KEY);
+      if (rawBrowser) {
+        savedBrowser = sanitizeBrowserState(JSON.parse(rawBrowser));
+      }
     } catch {
       // Ignore corrupt storage entries
     }
 
-    if (savedPositions || savedOrder || savedReader) {
+    if (savedPositions || savedOrder || savedReader || savedBrowser) {
       dispatch({
         type: "HYDRATE_LAYOUT",
         desktopIconPositions: savedPositions,
         taskbarOrder: savedOrder,
         reader: savedReader,
+        browser: savedBrowser,
       });
     }
     hasHydratedLayoutRef.current = true;
@@ -1254,6 +1811,35 @@ export function WindowManagerProvider({
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasHydratedLayoutRef.current) return;
+    try {
+      window.localStorage.setItem(
+        BROWSER_STORAGE_KEY,
+        JSON.stringify({
+          browserTabs: state.browserTabs.map((t) => ({
+            id: t.id,
+            url: t.url,
+            title: t.title,
+            backStack: t.backStack,
+            forwardStack: t.forwardStack,
+            embedOverride: t.embedOverride,
+          })),
+          activeBrowserTabId: state.activeBrowserTabId,
+          browserHistory: state.browserHistory,
+          browserBookmarks: state.browserBookmarks,
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [
+    state.browserTabs,
+    state.activeBrowserTabId,
+    state.browserHistory,
+    state.browserBookmarks,
+  ]);
 
   const openApp = useCallback((id: AppId, initialSubPath?: string) => {
     dispatch({ type: "OPEN_APP", id, initialSubPath });
@@ -1378,6 +1964,99 @@ export function WindowManagerProvider({
     dispatch({ type: "TOGGLE_STAR_DOCUMENT", docId });
   }, []);
 
+  const openInBrowser = useCallback(
+    (
+      url: string,
+      options?: { title?: string; newTab?: boolean; meta?: BrowserLinkMeta }
+    ) => {
+      const pdfId = matchPdfDocId(url);
+      if (pdfId && !/^https?:\/\//i.test(url)) {
+        dispatch({ type: "OPEN_DOCUMENT", docId: pdfId });
+        return;
+      }
+      dispatch({
+        type: "OPEN_IN_BROWSER",
+        url,
+        title: options?.title,
+        newTab: options?.newTab,
+        meta: options?.meta,
+      });
+    },
+    []
+  );
+
+  const newBrowserTab = useCallback((url?: string) => {
+    dispatch({ type: "NEW_BROWSER_TAB", url });
+  }, []);
+
+  const navigateBrowserTab = useCallback(
+    (
+      tabId: string,
+      rawInput: string,
+      options?: { title?: string; meta?: BrowserLinkMeta }
+    ) => {
+      const parsed = parseOmniboxInput(rawInput);
+      if (parsed.kind === "pdf") {
+        if (parsed.docId) {
+          dispatch({ type: "OPEN_DOCUMENT", docId: parsed.docId });
+        }
+        return;
+      }
+      if (parsed.kind === "error") {
+        dispatch({
+          type: "NAVIGATE_BROWSER_TAB",
+          tabId,
+          url: rawInput,
+          title: "Blocked URL",
+          meta: { description: parsed.reason },
+        });
+        return;
+      }
+      const nextUrl =
+        parsed.kind === "search" ? parsed.url : parsed.url;
+      dispatch({
+        type: "NAVIGATE_BROWSER_TAB",
+        tabId,
+        url: nextUrl,
+        title: options?.title,
+        meta: options?.meta,
+      });
+    },
+    []
+  );
+
+  const browserBack = useCallback((tabId: string) => {
+    dispatch({ type: "BROWSER_BACK", tabId });
+  }, []);
+
+  const browserForward = useCallback((tabId: string) => {
+    dispatch({ type: "BROWSER_FORWARD", tabId });
+  }, []);
+
+  const reloadBrowserTab = useCallback((tabId: string) => {
+    dispatch({ type: "RELOAD_BROWSER_TAB", tabId });
+  }, []);
+
+  const closeBrowserTab = useCallback((tabId: string) => {
+    dispatch({ type: "CLOSE_BROWSER_TAB", tabId });
+  }, []);
+
+  const setActiveBrowserTab = useCallback((tabId: string) => {
+    dispatch({ type: "SET_ACTIVE_BROWSER_TAB", tabId });
+  }, []);
+
+  const toggleBookmark = useCallback((url: string, title?: string) => {
+    dispatch({ type: "TOGGLE_BOOKMARK", url, title });
+  }, []);
+
+  const setTabEmbedOverride = useCallback((tabId: string, override: boolean) => {
+    dispatch({ type: "SET_TAB_EMBED_OVERRIDE", tabId, override });
+  }, []);
+
+  const clearBrowserHistory = useCallback(() => {
+    dispatch({ type: "CLEAR_BROWSER_HISTORY" });
+  }, []);
+
   const value = useMemo<WindowManagerContextValue>(
     () => ({
       ...state,
@@ -1411,6 +2090,17 @@ export function WindowManagerProvider({
       closeReaderTab,
       setActiveReaderTab,
       toggleStarDocument,
+      openInBrowser,
+      newBrowserTab,
+      navigateBrowserTab,
+      browserBack,
+      browserForward,
+      reloadBrowserTab,
+      closeBrowserTab,
+      setActiveBrowserTab,
+      toggleBookmark,
+      setTabEmbedOverride,
+      clearBrowserHistory,
     }),
     [
       state,
@@ -1441,6 +2131,17 @@ export function WindowManagerProvider({
       closeReaderTab,
       setActiveReaderTab,
       toggleStarDocument,
+      openInBrowser,
+      newBrowserTab,
+      navigateBrowserTab,
+      browserBack,
+      browserForward,
+      reloadBrowserTab,
+      closeBrowserTab,
+      setActiveBrowserTab,
+      toggleBookmark,
+      setTabEmbedOverride,
+      clearBrowserHistory,
     ]
   );
 
