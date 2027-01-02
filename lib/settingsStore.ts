@@ -36,6 +36,7 @@ export interface OSSettings {
   searchBarMode: SearchBarMode;
   desktopIconSize: DesktopIconSize;
   brightness: number;
+  nightLightEnabled: boolean;
   autoSwitchWallpaperOnTheme: boolean;
   reducedMotion: boolean;
   clockFormat: ClockFormat;
@@ -69,6 +70,7 @@ export const DEFAULT_SETTINGS: OSSettings = {
   searchBarMode: "pill",
   desktopIconSize: "medium",
   brightness: 100,
+  nightLightEnabled: false,
   autoSwitchWallpaperOnTheme: true,
   reducedMotion: false,
   clockFormat: "12h",
@@ -153,6 +155,10 @@ function sanitizeSettings(raw: unknown): OSSettings {
     searchBarMode,
     desktopIconSize,
     brightness,
+    nightLightEnabled:
+      typeof input.nightLightEnabled === "boolean"
+        ? input.nightLightEnabled
+        : DEFAULT_SETTINGS.nightLightEnabled,
     autoSwitchWallpaperOnTheme:
       typeof input.autoSwitchWallpaperOnTheme === "boolean"
         ? input.autoSwitchWallpaperOnTheme

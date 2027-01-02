@@ -26,7 +26,7 @@ export interface FluentSliderProps {
   trackHeight?: number;
   hoverTrackHeight?: number;
   thumbSize?: number;
-  thumbVariant?: "solid" | "accent" | "ring";
+  thumbVariant?: "solid" | "accent" | "ring" | "windows11";
   className?: string;
   onChangeStart?: () => void;
   onChange: (value: number) => void;
@@ -199,30 +199,51 @@ export function FluentSlider({
       </span>
 
       {/* Visual Thumb */}
-      <span
-        aria-hidden="true"
-        style={{
-          left: `${pct}%`,
-          width: `${thumbSize}px`,
-          height: `${thumbSize}px`,
-          ...(thumbBg ? { backgroundColor: thumbBg } : {}),
-        }}
-        className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_1px_4px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-100 ${
-          thumbVariant === "solid"
-            ? "bg-[#111115] dark:bg-white"
-            : thumbVariant === "ring"
-              ? "border-2 border-white"
-              : ""
-        } ${
-          showThumbOnHover
-            ? dragging || hovering
-              ? "scale-115 opacity-100"
-              : "scale-90 opacity-0"
-            : dragging
-              ? "scale-120 opacity-100"
-              : "scale-100 opacity-100 group-hover:scale-115"
-        }`}
-      />
+      {thumbVariant === "windows11" ? (
+        <span
+          aria-hidden="true"
+          style={{ left: `${pct}%` }}
+          className={`pointer-events-none absolute top-1/2 flex h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/15 bg-white shadow-[0_1px_5px_rgba(0,0,0,0.4)] transition-transform duration-100 dark:border-white/20 dark:bg-[#3a3a3e] ${
+            dragging ? "scale-105" : "scale-100"
+          }`}
+        >
+          <span
+            style={{ backgroundColor: accentColor }}
+            className={`h-[10px] w-[10px] rounded-full transition-transform duration-100 ${
+              dragging
+                ? "scale-90"
+                : hovering
+                  ? "scale-115"
+                  : "scale-100"
+            }`}
+          />
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          style={{
+            left: `${pct}%`,
+            width: `${thumbSize}px`,
+            height: `${thumbSize}px`,
+            ...(thumbBg ? { backgroundColor: thumbBg } : {}),
+          }}
+          className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_1px_4px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-100 ${
+            thumbVariant === "solid"
+              ? "bg-[#111115] dark:bg-white"
+              : thumbVariant === "ring"
+                ? "border-2 border-white"
+                : ""
+          } ${
+            showThumbOnHover
+              ? dragging || hovering
+                ? "scale-115 opacity-100"
+                : "scale-90 opacity-0"
+              : dragging
+                ? "scale-120 opacity-100"
+                : "scale-100 opacity-100 group-hover:scale-115"
+          }`}
+        />
+      )}
 
       {/* Optional Floating Tooltip */}
       {tooltipVisible && (

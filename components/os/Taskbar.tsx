@@ -5,8 +5,8 @@ import { PORTFOLIO_PROFILE, type AppId } from "@/lib/portfolioData";
 import { useMedia } from "@/lib/mediaStore";
 import { useSettings } from "@/lib/settingsStore";
 import { useWindowManager } from "@/lib/windowStore";
-import { FluentSlider } from "@/components/ui/FluentSlider";
 import { AppIcon } from "./AppIcon";
+import { QuickSettings } from "./QuickSettings";
 import { TaskView } from "./TaskView";
 
 interface TaskbarDragState {
@@ -26,14 +26,8 @@ const TASKBAR_SLOT_STEP = 44; // w-10 (40px) + gap-1 (4px)
 
 export function Taskbar() {
   const startGradId = `win11-start-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const { settings, setTheme, updateSettings } = useSettings();
-  const {
-    currentTrack,
-    isPlaying: isMusicPlaying,
-    togglePlayPause: toggleMusicPlayPause,
-    nextTrack: nextMusicTrack,
-    prevTrack: prevMusicTrack,
-  } = useMedia();
+  const { settings } = useSettings();
+  const { currentTrack, isPlaying: isMusicPlaying } = useMedia();
   const {
     apps,
     windows,
@@ -776,195 +770,8 @@ export function Taskbar() {
           )}
         </div>
 
-        {/* Windows 11 Quick Settings Flyout */}
-        {isQuickSettingsOpen && (
-          <div
-            role="dialog"
-            aria-label="Quick Settings"
-            className="win11-flyout absolute bottom-14 right-3 z-[70] w-[320px] overflow-hidden rounded-[10px] p-4"
-          >
-            {/* Toggle Tiles */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setTheme(settings.theme === "dark" ? "light" : "dark")
-                }
-                className="flex flex-col items-center gap-1.5"
-              >
-                <span
-                  className={`flex h-12 w-full items-center justify-center rounded-[6px] border text-sm transition-colors ${
-                    settings.theme === "dark"
-                      ? "border-transparent bg-[var(--os-accent)] text-white"
-                      : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-primary)]"
-                  }`}
-                >
-                  {settings.theme === "dark" ? "🌙" : "☀️"}
-                </span>
-                <span className="text-[11px] text-[var(--os-text-secondary)]">
-                  {settings.theme === "dark" ? "Dark Mode" : "Light Mode"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  updateSettings({
-                    transparencyEnabled: !settings.transparencyEnabled,
-                  })
-                }
-                className="flex flex-col items-center gap-1.5"
-              >
-                <span
-                  className={`flex h-12 w-full items-center justify-center rounded-[6px] border text-sm transition-colors ${
-                    settings.transparencyEnabled
-                      ? "border-transparent bg-[var(--os-accent)] text-white"
-                      : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-primary)]"
-                  }`}
-                >
-                  ✦
-                </span>
-                <span className="text-[11px] text-[var(--os-text-secondary)]">
-                  Mica Blur
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  updateSettings({ reducedMotion: !settings.reducedMotion })
-                }
-                className="flex flex-col items-center gap-1.5"
-              >
-                <span
-                  className={`flex h-12 w-full items-center justify-center rounded-[6px] border text-sm transition-colors ${
-                    settings.reducedMotion
-                      ? "border-transparent bg-[var(--os-accent)] text-white"
-                      : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-primary)]"
-                  }`}
-                >
-                  ≈
-                </span>
-                <span className="text-[11px] text-[var(--os-text-secondary)]">
-                  Quiet Motion
-                </span>
-              </button>
-            </div>
-
-            {/* Now Playing Media Strip */}
-            {currentTrack && (
-              <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[var(--os-border-subtle)] bg-[var(--os-surface-card)] p-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeShellPanels();
-                    openApp("music");
-                  }}
-                  title="Open Music"
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                >
-                  {currentTrack.artworkUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={currentTrack.artworkUrl}
-                      alt={currentTrack.title}
-                      className="h-9 w-9 shrink-0 rounded-[5px] object-cover"
-                    />
-                  ) : (
-                    <AppIcon id="music" className="h-9 w-9 shrink-0" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-semibold text-[var(--os-text-primary)]">
-                      {currentTrack.title}
-                    </p>
-                    <p className="truncate text-[10.5px] text-[var(--os-text-muted)]">
-                      {currentTrack.artist}
-                    </p>
-                  </div>
-                </button>
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={prevMusicTrack}
-                    aria-label="Previous track"
-                    className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[12px] hover:bg-[var(--os-hover-strong)]"
-                  >
-                    ⏮
-                  </button>
-                  <button
-                    type="button"
-                    onClick={toggleMusicPlayPause}
-                    aria-label={isMusicPlaying ? "Pause music" : "Play music"}
-                    className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#ec4899]/20 text-[12px] text-[#f472b6] hover:bg-[#ec4899]/30"
-                  >
-                    {isMusicPlaying ? "❚❚" : "▶"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextMusicTrack}
-                    aria-label="Next track"
-                    className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[12px] hover:bg-[var(--os-hover-strong)]"
-                  >
-                    ⏭
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Brightness Slider */}
-            <div
-              className="mt-4 space-y-1.5 border-t border-[var(--os-border-subtle)] pt-3.5"
-              onWheel={(e) => {
-                e.stopPropagation();
-                const dir = e.deltaY < 0 ? 1 : -1;
-                const next = Math.min(
-                  100,
-                  Math.max(50, settings.brightness + dir * 5)
-                );
-                updateSettings({ brightness: next });
-              }}
-            >
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-medium text-[var(--os-text-secondary)]">
-                  Brightness
-                </span>
-                <span className="font-mono text-[var(--os-text-muted)]">
-                  {settings.brightness}%
-                </span>
-              </div>
-              <FluentSlider
-                value={settings.brightness}
-                min={50}
-                max={100}
-                step={1}
-                wheelStep={5}
-                ariaLabel="Brightness"
-                showTooltip
-                formatTooltip={(v) => `${Math.round(v)}%`}
-                onChange={(val) => updateSettings({ brightness: val })}
-              />
-            </div>
-
-            {/* Footer */}
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--os-border-subtle)] pt-3 text-[11px]">
-              <span className="inline-flex items-center gap-2 text-[var(--os-text-secondary)]">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#4ade80]" />
-                100% charged
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  closeShellPanels();
-                  openApp("settings", "personalization");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[var(--os-text-primary)] hover:bg-[var(--os-hover-strong)]"
-              >
-                <AppIcon id="settings" className="h-4 w-4" />
-                <span>Settings</span>
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Windows 11 24H2 Quick Settings Flyout */}
+        {isQuickSettingsOpen && <QuickSettings />}
       </footer>
     </>
   );

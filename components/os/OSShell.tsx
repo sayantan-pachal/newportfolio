@@ -2,6 +2,7 @@ import { SettingsProvider } from "@/lib/settingsStore";
 import { WindowManagerProvider } from "@/lib/windowStore";
 import { MediaProvider } from "@/lib/mediaStore";
 import { MediaWindowSync } from "./MediaWindowSync";
+import { NightLightOverlay } from "./NightLightOverlay";
 import { DesktopShell } from "./DesktopShell";
 import { AndroidShell } from "./AndroidShell";
 import { BootLoaderHost } from "./BootLoaderHost";
@@ -21,6 +22,7 @@ export function OSShell({ initialPath = "/" }: OSShellProps) {
             <AndroidShell />
           </div>
           <BootLoaderHost />
+          <NightLightOverlay />
         </MediaProvider>
       </WindowManagerProvider>
     </SettingsProvider>
