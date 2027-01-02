@@ -9,6 +9,8 @@ interface ProbeResult {
   reason?: string;
   title?: string;
   description?: string;
+  siteName?: string;
+  iconUrl?: string;
   finalUrl: string;
 }
 
@@ -139,7 +141,57 @@ function decodeEntities(raw: string): string {
     .trim();
 }
 
-function extractMeta(snippet: string): { title?: string; description?: string } {
+function extractAttr(tag: string, attr: string): string | undefined {
+  const re = new RegExp(`${attr}\\s*=\\s*["']([^"']+)["']`, "i");
+  const match = tag.match(re);
+  return match ? decodeEntities(match[1]) : undefined;
+}
+
+function resolveSafeIconUrl(
+  snippet: string,
+  finalUrl: URL
+): string | undefined {
+  const linkTags = snippet.match(/<link\b[^>]*>/gi) ?? [];
+  const candidates: Array<{ priority: number; href: string }> = [];
+
+  for (const tag of linkTags) {
+    const rel = extractAttr(tag, "rel")?.toLowerCase() ?? "";
+    const href = extractAttr(tag, "href");
+    if (!href) continue;
+
+    let priority = 0;
+    if (rel.includes("apple-touch-icon")) priority = 3;
+    else if (rel.includes("shortcut icon")) priority = 2;
+    else if (/\bicon\b/.test(rel)) priority = 1;
+    if (priority > 0) candidates.push({ priority, href });
+  }
+
+  candidates.sort((a, b) => b.priority - a.priority);
+  for (const c of candidates) {
+    try {
+      const resolved = new URL(c.href, finalUrl);
+      if (
+        (resolved.protocol === "http:" || resolved.protocol === "https:") &&
+        !isBlockedHostname(resolved.hostname)
+      ) {
+        return resolved.toString();
+      }
+    } catch {
+      // Skip malformed href
+    }
+  }
+  return undefined;
+}
+
+function extractMeta(
+  snippet: string,
+  finalUrl: URL
+): {
+  title?: string;
+  description?: string;
+  siteName?: string;
+  iconUrl?: string;
+} {
   const titleMatch = snippet.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? decodeEntities(titleMatch[1]).slice(0, 140) : undefined;
 
@@ -157,7 +209,20 @@ function extractMeta(snippet: string): { title?: string; description?: string } 
     ? decodeEntities(descMatch[1]).slice(0, 240)
     : undefined;
 
-  return { title, description };
+  const siteMatch =
+    snippet.match(
+      /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']*)["'][^>]*>/i
+    ) ??
+    snippet.match(
+      /<meta[^>]+content=["']([^"']*)["'][^>]+property=["']og:site_name["'][^>]*>/i
+    );
+  const siteName = siteMatch
+    ? decodeEntities(siteMatch[1]).slice(0, 80)
+    : title ?? finalUrl.hostname.replace(/^www\./, "");
+
+  const iconUrl = resolveSafeIconUrl(snippet, finalUrl);
+
+  return { title, description, siteName, iconUrl };
 }
 
 async function readCappedSnippet(res: Response): Promise<string> {
@@ -319,11 +384,16 @@ export async function GET(request: NextRequest) {
 
     const framing = parseFramingHeaders(res.headers);
     const contentType = res.headers.get("content-type") ?? "";
-    let meta: { title?: string; description?: string } = {};
+    let meta: {
+      title?: string;
+      description?: string;
+      siteName?: string;
+      iconUrl?: string;
+    } = {};
 
     if (contentType.includes("text/html")) {
       const snippet = await readCappedSnippet(res);
-      meta = extractMeta(snippet);
+      meta = extractMeta(snippet, currentUrl);
     } else {
       try {
         await res.body?.cancel();
@@ -345,6 +415,8 @@ export async function GET(request: NextRequest) {
           : undefined,
       title: meta.title,
       description: meta.description,
+      siteName: meta.siteName,
+      iconUrl: meta.iconUrl,
       finalUrl: currentUrl.toString(),
     };
 

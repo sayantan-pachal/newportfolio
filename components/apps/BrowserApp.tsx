@@ -21,65 +21,54 @@ import {
 import {
   CERTIFICATIONS,
   DOCUMENTS,
+  OS_APPS,
   PORTFOLIO_PROFILE,
   PROJECTS,
   RESUME_DOC_ID,
   SOCIALS,
 } from "@/lib/portfolioData";
+import { useSettings } from "@/lib/settingsStore";
 import { useWindowManager, type BrowserTab } from "@/lib/windowStore";
 import { useWindowDragHandlers } from "@/components/window/WindowFrame";
 import { AppIcon, PdfFileIcon } from "@/components/os/AppIcon";
+import { UserAvatar } from "@/components/os/UserAvatar";
+import { SiteFavicon } from "@/components/ui/SiteFavicon";
 
 interface ProbeResponse {
   embeddable: "allowed" | "blocked" | "unknown";
   reason?: string;
   title?: string;
   description?: string;
+  siteName?: string;
+  iconUrl?: string;
   finalUrl: string;
 }
 
-function TabIcon({ url }: { url: string }) {
-  if (url.startsWith("browser://")) {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        className="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--os-accent-ring)]"
-        strokeWidth="1.4"
-        aria-hidden="true"
-      >
-        <circle cx="8" cy="8" r="6" />
-        <path d="M2.5 8h11M8 2a9 9 0 0 1 0 12M8 2a9 9 0 0 0 0 12" />
-      </svg>
-    );
-  }
-  const policy = getEmbedPolicy(url);
-  if (policy === "blocked") {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        className="h-3.5 w-3.5 shrink-0 fill-none stroke-amber-400"
-        strokeWidth="1.4"
-        aria-hidden="true"
-      >
-        <path d="M8 1.8 2.8 3.9v4.2c0 3.1 2.1 5.4 5.2 6.3 3.1-.9 5.2-3.2 5.2-6.3V3.9z" />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      className="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--os-text-muted)]"
-      strokeWidth="1.4"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="6" />
-      <path d="M2.5 8h11M8 2a9 9 0 0 1 0 12M8 2a9 9 0 0 0 0 12" />
-    </svg>
-  );
+type NtpTheme = "midnight" | "solid-dark" | "wallpaper" | "minimal-light";
+
+interface CustomShortcut {
+  id: string;
+  label: string;
+  url: string;
 }
+
+const BROWSER_PREFS_KEY = "sayantanos_browser_prefs_v1";
+
+interface BrowserPrefs {
+  ntpTheme: NtpTheme;
+  showBookmarksBar: boolean;
+  customShortcuts: CustomShortcut[];
+}
+
+const DEFAULT_PREFS: BrowserPrefs = {
+  ntpTheme: "midnight",
+  showBookmarksBar: true,
+  customShortcuts: [],
+};
 
 export function BrowserApp() {
   const dragHandlers = useWindowDragHandlers();
+  const { settings, activeWallpaperSrc } = useSettings();
   const {
     browserTabs,
     activeBrowserTabId,
@@ -87,6 +76,7 @@ export function BrowserApp() {
     browserBookmarks,
     openApp,
     openDocument,
+    toggleSearchPanel,
     newBrowserTab,
     navigateBrowserTab,
     browserBack,
@@ -96,11 +86,16 @@ export function BrowserApp() {
     setActiveBrowserTab,
     toggleBookmark,
     setTabEmbedOverride,
+    updateBrowserTabMeta,
     clearBrowserHistory,
   } = useWindowManager();
 
+  const isDark = settings.theme === "dark";
   const activeTab: BrowserTab =
     browserTabs.find((t) => t.id === activeBrowserTabId) ?? browserTabs[0];
+
+  const [prefs, setPrefs] = useState<BrowserPrefs>(DEFAULT_PREFS);
+  const [prefsHydrated, setPrefsHydrated] = useState(false);
 
   const [omniboxValue, setOmniboxValue] = useState(
     activeTab.url === BROWSER_NEW_TAB_URL ? "" : activeTab.url
@@ -117,7 +112,89 @@ export function BrowserApp() {
     {}
   );
   const [probingUrl, setProbingUrl] = useState<string | null>(null);
+
+  // Chrome popovers & modals
+  const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [waffleOpen, setWaffleOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [addShortcutOpen, setAddShortcutOpen] = useState(false);
+  const [shortcutName, setShortcutName] = useState("");
+  const [shortcutUrl, setShortcutUrl] = useState("");
+  const [shortcutError, setShortcutError] = useState<string | null>(null);
+
   const omniboxRef = useRef<HTMLInputElement>(null);
+  const overflowRef = useRef<HTMLDivElement>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const waffleRef = useRef<HTMLDivElement>(null);
+
+  // Load persisted browser UI prefs
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(BROWSER_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<BrowserPrefs>;
+        const next: BrowserPrefs = {
+          ntpTheme:
+            parsed.ntpTheme &&
+            ["midnight", "solid-dark", "wallpaper", "minimal-light"].includes(
+              parsed.ntpTheme
+            )
+              ? parsed.ntpTheme
+              : DEFAULT_PREFS.ntpTheme,
+          showBookmarksBar:
+            typeof parsed.showBookmarksBar === "boolean"
+              ? parsed.showBookmarksBar
+              : DEFAULT_PREFS.showBookmarksBar,
+          customShortcuts: Array.isArray(parsed.customShortcuts)
+            ? parsed.customShortcuts.filter(
+                (s): s is CustomShortcut =>
+                  Boolean(s) &&
+                  typeof s.id === "string" &&
+                  typeof s.label === "string" &&
+                  typeof s.url === "string"
+              )
+            : [],
+        };
+        window.setTimeout(() => {
+          setPrefs(next);
+          setPrefsHydrated(true);
+        }, 0);
+        return;
+      }
+    } catch {
+      // Ignore corrupt prefs
+    }
+    window.setTimeout(() => setPrefsHydrated(true), 0);
+  }, []);
+
+  useEffect(() => {
+    if (!prefsHydrated) return;
+    try {
+      window.localStorage.setItem(BROWSER_PREFS_KEY, JSON.stringify(prefs));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [prefs, prefsHydrated]);
+
+  // Dismiss menus on outside click
+  useEffect(() => {
+    if (!overflowMenuOpen && !toolsOpen && !waffleOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (overflowMenuOpen && !overflowRef.current?.contains(target)) {
+        setOverflowMenuOpen(false);
+      }
+      if (toolsOpen && !toolsRef.current?.contains(target)) {
+        setToolsOpen(false);
+      }
+      if (waffleOpen && !waffleRef.current?.contains(target)) {
+        setWaffleOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    return () => window.removeEventListener("mousedown", onMouseDown);
+  }, [overflowMenuOpen, toolsOpen, waffleOpen]);
 
   // Sync omnibox text when switching tabs or navigating
   const [syncedTabKey, setSyncedTabKey] = useState(
@@ -160,7 +237,7 @@ export function BrowserApp() {
     [parsed]
   );
 
-  // Run safe server-side header/metadata probe ONLY for "unknown" external URLs
+  // Safe header/metadata probe for "unknown" external URLs
   useEffect(() => {
     if (
       parsed.kind !== "external" ||
@@ -173,6 +250,7 @@ export function BrowserApp() {
 
     let cancelled = false;
     const urlToProbe = parsed.url;
+    const tabId = activeTab.id;
     const startTimer = window.setTimeout(() => {
       if (!cancelled) setProbingUrl(urlToProbe);
     }, 0);
@@ -182,6 +260,13 @@ export function BrowserApp() {
       .then((data) => {
         if (cancelled) return;
         setProbeCache((prev) => ({ ...prev, [urlToProbe]: data }));
+        if (data.title || data.iconUrl || data.siteName) {
+          updateBrowserTabMeta(tabId, {
+            title: data.title ?? data.siteName,
+            siteName: data.siteName,
+            iconUrl: data.iconUrl,
+          });
+        }
       })
       .catch(() => {
         if (cancelled) return;
@@ -202,7 +287,7 @@ export function BrowserApp() {
       cancelled = true;
       window.clearTimeout(startTimer);
     };
-  }, [parsed, policy, probeCache]);
+  }, [parsed, policy, probeCache, activeTab.id, updateBrowserTabMeta]);
 
   const activeProbe =
     parsed.kind === "external" ? probeCache[parsed.url] : undefined;
@@ -236,6 +321,40 @@ export function BrowserApp() {
     setNewTabSearch("");
   };
 
+  const handleAddCustomShortcut = (e: FormEvent) => {
+    e.preventDefault();
+    setShortcutError(null);
+    const label = shortcutName.trim();
+    const res = parseOmniboxInput(shortcutUrl.trim());
+    if (!label) {
+      setShortcutError("Enter a name for the shortcut.");
+      return;
+    }
+    if (res.kind !== "external") {
+      setShortcutError("Enter a valid http(s) URL or domain.");
+      return;
+    }
+    const created: CustomShortcut = {
+      id: `cs-${Date.now().toString(36)}`,
+      label: label.slice(0, 24),
+      url: res.url,
+    };
+    setPrefs((prev) => ({
+      ...prev,
+      customShortcuts: [...prev.customShortcuts, created].slice(0, 6),
+    }));
+    setShortcutName("");
+    setShortcutUrl("");
+    setAddShortcutOpen(false);
+  };
+
+  const removeCustomShortcut = (id: string) => {
+    setPrefs((prev) => ({
+      ...prev,
+      customShortcuts: prev.customShortcuts.filter((s) => s.id !== id),
+    }));
+  };
+
   const handleHandoffClick = () => {
     if (!handoff) return;
     if (handoff.kind === "cert" && handoff.docId) {
@@ -247,7 +366,6 @@ export function BrowserApp() {
     }
   };
 
-  // Determine exact rendering mode
   const shouldEmbedIframe =
     parsed.kind === "external" &&
     (!isMobile || mobileInlineAllow) &&
@@ -256,9 +374,7 @@ export function BrowserApp() {
       activeProbe?.embeddable === "allowed");
 
   const iframeSrc =
-    parsed.kind === "external"
-      ? parsed.youtubeEmbedUrl ?? parsed.url
-      : "";
+    parsed.kind === "external" ? parsed.youtubeEmbedUrl ?? parsed.url : "";
 
   const previewMeta: BrowserLinkMeta = {
     title:
@@ -273,7 +389,7 @@ export function BrowserApp() {
     thumbnailUrl: activeTab.meta?.thumbnailUrl ?? handoff?.thumbnailUrl,
   };
 
-  const quickAccessLinks = useMemo(() => {
+  const defaultShortcuts = useMemo(() => {
     const featured = PROJECTS.filter((p) => p.liveUrl).slice(0, 3);
     const linkedin = SOCIALS.find((s) => s.social.toLowerCase() === "linkedin");
     return [
@@ -281,8 +397,7 @@ export function BrowserApp() {
         key: `proj:${p.slug}`,
         label: p.title,
         url: p.liveUrl!,
-        subtitle: p.category,
-        kind: "external" as const,
+        isPdf: false,
         meta: {
           title: p.title,
           description: p.summary,
@@ -291,10 +406,9 @@ export function BrowserApp() {
       })),
       {
         key: "gh",
-        label: "GitHub Profile",
+        label: "GitHub",
         url: PORTFOLIO_PROFILE.githubUrl,
-        subtitle: `@${PORTFOLIO_PROFILE.githubUsername}`,
-        kind: "external" as const,
+        isPdf: false,
       },
       ...(linkedin
         ? [
@@ -302,36 +416,31 @@ export function BrowserApp() {
               key: "li",
               label: "LinkedIn",
               url: linkedin.url,
-              subtitle: linkedin.username,
-              kind: "external" as const,
+              isPdf: false,
             },
           ]
         : []),
       {
         key: "credly",
-        label: "Credly Badges",
+        label: "Credly",
         url: PORTFOLIO_PROFILE.credlyUrl,
-        subtitle: "Verified badges",
-        kind: "external" as const,
+        isPdf: false,
       },
       {
         key: "resume",
         label: "Resume.pdf",
         url: PORTFOLIO_PROFILE.resumePath,
-        subtitle: "Opens Acrobat",
-        kind: "pdf" as const,
+        isPdf: true,
       },
       {
         key: "llms",
         label: "llms.txt",
         url: "/llms.txt",
-        subtitle: "AI text summary",
-        kind: "external" as const,
+        isPdf: false,
       },
     ];
   }, []);
 
-  // Local search results for browser://search?q=...
   const searchQuery =
     parsed.kind === "internal" && parsed.page === "search"
       ? parsed.query ?? ""
@@ -363,68 +472,179 @@ export function BrowserApp() {
     !parsed.url.startsWith("/") &&
     helperDismissedFor !== `${activeTab.id}:${parsed.url}`;
 
+  // Authentic Google Chrome Material You surface palette (neutral charcoal dark / crisp white light)
+  const chromeTabStripBg = isDark ? "#1f1f1f" : "#d3e3fd";
+  const chromeToolbarBg = isDark ? "#35363a" : "#ffffff";
+  const chromeOmniboxBg = isDark ? "#202124" : "#f1f3f4";
+  const chromeBookmarkBg = isDark ? "#35363a" : "#ffffff";
+  const chromeText = isDark ? "#e8eaed" : "#1f1f1f";
+  const chromeMuted = isDark ? "#9aa0a6" : "#5f6368";
+  const chromeBorder = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+
+  // Curated New Tab Page background
+  const ntpLightMode = prefs.ntpTheme === "minimal-light";
+  const ntpBgStyle =
+    prefs.ntpTheme === "solid-dark"
+      ? { backgroundColor: "#202124" }
+      : prefs.ntpTheme === "minimal-light"
+        ? { backgroundColor: "#f8f9fa" }
+        : prefs.ntpTheme === "wallpaper"
+          ? {
+              backgroundImage: `linear-gradient(rgba(15, 17, 22, 0.56), rgba(15, 17, 22, 0.68)), url(${activeWallpaperSrc})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }
+          : {
+              // Midnight Glow (default)
+              backgroundColor: "#17191f",
+              backgroundImage:
+                "radial-gradient(65% 58% at 22% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 70%), radial-gradient(58% 55% at 78% 72%, rgba(99, 102, 241, 0.18) 0%, transparent 70%)",
+            };
+
   return (
-    <div className="flex h-full flex-col bg-transparent text-[var(--os-text-primary)]">
-      {/* Seamless Edge-inspired Tab Strip (draggable on desktop, clears right caption buttons) */}
+    <div
+      style={{ backgroundColor: chromeToolbarBg, color: chromeText }}
+      className="flex h-full flex-col overflow-hidden"
+    >
+      {/* 1. Chrome Material You Tab Strip (h-10, curved active tab shoulder cutouts) */}
       <div
         onPointerDown={dragHandlers?.onPointerDown}
         onPointerMove={dragHandlers?.onPointerMove}
         onPointerUp={dragHandlers?.onPointerUp}
         onDoubleClick={dragHandlers?.onDoubleClick}
-        className="flex h-9 shrink-0 select-none items-end gap-1 bg-[var(--os-surface-sidebar)] pl-2 pt-1.5 md:pr-[144px]"
+        style={{ backgroundColor: chromeTabStripBg }}
+        className="flex h-10 shrink-0 select-none items-end gap-1 pl-2 pt-2 md:pr-[144px]"
       >
-        <div className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto">
-          {browserTabs.map((tab) => {
+        <div className="flex min-w-0 flex-1 items-end overflow-x-auto">
+          {browserTabs.map((tab, idx) => {
             const isActive = tab.id === activeTab.id;
+            const nextIsActive = browserTabs[idx + 1]?.id === activeTab.id;
             return (
-              <div
-                key={tab.id}
-                onClick={() => setActiveBrowserTab(tab.id)}
-                role="tab"
-                tabIndex={0}
-                aria-selected={isActive}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setActiveBrowserTab(tab.id);
-                  }
-                }}
-                className={`group flex h-[30px] max-w-[196px] min-w-[96px] shrink-0 cursor-default items-center gap-2 rounded-t-[7px] px-2.5 text-[11.5px] transition-colors ${
-                  isActive
-                    ? "bg-[var(--settings-mica)] font-medium text-[var(--os-text-primary)] shadow-[0_-1px_0_rgba(255,255,255,0.08)]"
-                    : "text-[var(--os-text-muted)] hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
-                }`}
-              >
-                <TabIcon url={tab.url} />
-                <span className="min-w-0 flex-1 truncate">{tab.title}</span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    closeBrowserTab(tab.id);
+              <div key={tab.id} className="relative flex shrink-0 items-end">
+                {/* Left concave shoulder cutout on active tab */}
+                {isActive && (
+                  <svg
+                    viewBox="0 0 10 10"
+                    className="pointer-events-none -mr-px h-[10px] w-[10px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M10 0v10H0A10 10 0 0 0 10 0z"
+                      fill={chromeToolbarBg}
+                    />
+                  </svg>
+                )}
+
+                <div
+                  onClick={() => setActiveBrowserTab(tab.id)}
+                  role="tab"
+                  tabIndex={0}
+                  aria-selected={isActive}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActiveBrowserTab(tab.id);
+                    }
                   }}
-                  aria-label={`Close ${tab.title} tab`}
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] text-[12px] opacity-60 transition-opacity hover:bg-black/15 hover:opacity-100 dark:hover:bg-white/15"
+                  style={
+                    isActive
+                      ? { backgroundColor: chromeToolbarBg, color: chromeText }
+                      : { color: chromeMuted }
+                  }
+                  className={`group flex h-8 max-w-[216px] min-w-[110px] cursor-default items-center gap-2 rounded-t-[10px] px-3 text-[12px] transition-colors ${
+                    isActive
+                      ? "z-10 font-medium"
+                      : "hover:bg-white/[0.08] hover:text-inherit"
+                  }`}
                 >
-                  ×
-                </button>
+                  {isProbing && tab.url === parsed.url ? (
+                    <span
+                      className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[#8ab4f8] border-t-transparent"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <SiteFavicon url={tab.url} iconUrl={tab.iconUrl} size={15} />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{tab.title}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      closeBrowserTab(tab.id);
+                    }}
+                    aria-label={`Close ${tab.title} tab`}
+                    className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[13px] opacity-70 transition-colors hover:bg-black/15 hover:opacity-100 dark:hover:bg-white/15"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                {/* Right concave shoulder cutout on active tab */}
+                {isActive && (
+                  <svg
+                    viewBox="0 0 10 10"
+                    className="pointer-events-none -ml-px h-[10px] w-[10px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M0 0v10h10A10 10 0 0 1 0 0z"
+                      fill={chromeToolbarBg}
+                    />
+                  </svg>
+                )}
+
+                {/* Subtle divider between non-adjacent inactive tabs */}
+                {!isActive && !nextIsActive && idx < browserTabs.length - 1 && (
+                  <span
+                    className="mx-0.5 mb-2 h-4 w-px shrink-0"
+                    style={{ backgroundColor: chromeBorder }}
+                    aria-hidden="true"
+                  />
+                )}
               </div>
             );
           })}
+
           <button
             type="button"
             onClick={() => newBrowserTab()}
             title="New tab"
             aria-label="New tab"
-            className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] text-[16px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+            style={{ color: chromeText }}
+            className="mb-1 ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[17px] opacity-85 transition-colors hover:bg-black/10 dark:hover:bg-white/12"
           >
             +
           </button>
         </div>
+
+        {/* Optional Quick Open pill before window caption buttons */}
+        <button
+          type="button"
+          onClick={() => toggleSearchPanel()}
+          title="Quick Open in SayantanOS"
+          className="mb-1.5 hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors lg:flex"
+          style={{
+            borderColor: chromeBorder,
+            backgroundColor: isDark
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(255,255,255,0.7)",
+            color: chromeText,
+          }}
+        >
+          <span>Quick Open</span>
+        </button>
       </div>
 
-      {/* Navigation & Omnibox Toolbar */}
-      <div className="relative flex h-11 shrink-0 items-center gap-1.5 border-b border-[var(--settings-border)] bg-[var(--settings-mica)] px-2.5">
+      {/* 2. Chrome Address Toolbar (h-11, seamless continuation of active tab) */}
+      <div
+        style={{
+          backgroundColor: chromeToolbarBg,
+          borderColor: chromeBorder,
+        }}
+        className={`relative flex h-11 shrink-0 items-center gap-1.5 px-2.5 ${
+          prefs.showBookmarksBar ? "" : "border-b"
+        }`}
+      >
         <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
@@ -432,9 +652,9 @@ export function BrowserApp() {
             disabled={activeTab.backStack.length === 0}
             aria-label="Back"
             title="Back"
-            className="flex h-8 w-8 items-center justify-center rounded-[5px] text-[var(--os-text-primary)] transition-colors hover:bg-[var(--settings-nav-hover)] disabled:opacity-35"
+            className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] disabled:opacity-35 dark:hover:bg-white/[0.10]"
           >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <line x1="13" y1="8" x2="3.5" y2="8" />
               <path d="M7.5 4 3.5 8l4 4" />
             </svg>
@@ -445,9 +665,9 @@ export function BrowserApp() {
             disabled={activeTab.forwardStack.length === 0}
             aria-label="Forward"
             title="Forward"
-            className="flex h-8 w-8 items-center justify-center rounded-[5px] text-[var(--os-text-primary)] transition-colors hover:bg-[var(--settings-nav-hover)] disabled:opacity-35"
+            className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] disabled:opacity-35 dark:hover:bg-white/[0.10]"
           >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <line x1="3" y1="8" x2="12.5" y2="8" />
               <path d="M8.5 4 12.5 8l-4 4" />
             </svg>
@@ -457,14 +677,14 @@ export function BrowserApp() {
             onClick={() => reloadBrowserTab(activeTab.id)}
             aria-label="Reload"
             title="Reload"
-            className="flex h-8 w-8 items-center justify-center rounded-[5px] text-[var(--os-text-primary)] transition-colors hover:bg-[var(--settings-nav-hover)]"
+            className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.10]"
           >
             <svg
               viewBox="0 0 16 16"
               className={`h-3.5 w-3.5 fill-none stroke-current ${
                 isProbing ? "animate-spin" : ""
               }`}
-              strokeWidth="1.5"
+              strokeWidth="1.6"
               strokeLinecap="round"
             >
               <path d="M13 8a5 5 0 1 1-1.35-3.4" />
@@ -476,7 +696,7 @@ export function BrowserApp() {
             onClick={() => navigateBrowserTab(activeTab.id, BROWSER_NEW_TAB_URL)}
             aria-label="Home"
             title="New Tab"
-            className="hidden h-8 w-8 items-center justify-center rounded-[5px] text-[var(--os-text-primary)] transition-colors hover:bg-[var(--settings-nav-hover)] sm:flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] sm:flex dark:hover:bg-white/[0.10]"
           >
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2.5 7 8 2.5 13.5 7v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" />
@@ -484,27 +704,30 @@ export function BrowserApp() {
           </button>
         </div>
 
-        {/* Omnibox Pill */}
+        {/* Plush Chrome Pill Omnibox */}
         <form
           onSubmit={handleOmniboxSubmit}
-          className="flex h-[32px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--settings-border-strong)] bg-[var(--settings-input)] px-3 transition-colors focus-within:border-[var(--os-accent-ring)] focus-within:bg-[var(--settings-card-hover)]"
+          style={{ backgroundColor: chromeOmniboxBg }}
+          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full pl-2 pr-2 transition-shadow focus-within:ring-2 focus-within:ring-[#8ab4f8]/60"
         >
-          {/* Left Security / Mode Icon */}
-          {parsed.kind === "external" && shouldEmbedIframe ? (
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 fill-none stroke-[#4ade80]" strokeWidth="1.5" aria-hidden="true">
-              <rect x="3.5" y="7" width="9" height="6.5" rx="1.4" />
-              <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-            </svg>
-          ) : parsed.kind === "external" && policy === "blocked" ? (
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 fill-none stroke-amber-400" strokeWidth="1.5" aria-hidden="true">
-              <path d="M8 1.8 2.8 3.9v4.2c0 3.1 2.1 5.4 5.2 6.3 3.1-.9 5.2-3.2 5.2-6.3V3.9z" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--os-text-muted)]" strokeWidth="1.5" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" />
-              <line x1="10.5" y1="10.5" x2="14" y2="14" />
-            </svg>
-          )}
+          <span
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+            style={{
+              backgroundColor: isDark
+                ? "rgba(255,255,255,0.08)"
+                : "rgba(0,0,0,0.06)",
+            }}
+          >
+            {parsed.kind === "external" ? (
+              <SiteFavicon
+                url={parsed.url}
+                iconUrl={activeTab.iconUrl}
+                size={15}
+              />
+            ) : (
+              <SiteFavicon url={activeTab.url} size={14} />
+            )}
+          </span>
 
           <input
             ref={omniboxRef}
@@ -516,23 +739,24 @@ export function BrowserApp() {
             aria-label="Address and search bar"
             spellCheck={false}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 bg-transparent text-[12px] text-[var(--os-text-primary)] placeholder:text-[var(--os-text-muted)] focus:outline-none"
+            style={{ color: chromeText }}
+            className="h-full min-w-0 flex-1 bg-transparent text-[13px] placeholder:opacity-55 focus:outline-none"
           />
 
           {isValidBookmarkUrl(activeTab.url) && (
             <button
               type="button"
               onClick={() => toggleBookmark(activeTab.url, activeTab.title)}
-              title={isBookmarked ? "Remove bookmark" : "Bookmark this page"}
+              title={isBookmarked ? "Remove bookmark" : "Bookmark this tab"}
               aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-[var(--settings-nav-hover)]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/10 dark:hover:bg-white/10"
             >
               <svg
                 viewBox="0 0 16 16"
                 className={`h-3.5 w-3.5 ${
                   isBookmarked
-                    ? "fill-[#facc15] stroke-[#eab308]"
-                    : "fill-none stroke-[var(--os-text-muted)]"
+                    ? "fill-[#8ab4f8] stroke-[#8ab4f8]"
+                    : "fill-none stroke-current opacity-75"
                 }`}
                 strokeWidth="1.4"
               >
@@ -547,68 +771,249 @@ export function BrowserApp() {
               target="_blank"
               rel="noopener noreferrer"
               title="Open in real browser tab"
-              aria-label="Open in new tab"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] text-[var(--os-text-muted)] hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+              aria-label="Open in real browser tab"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] opacity-75 transition-colors hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
             >
               ↗
             </a>
           )}
         </form>
 
-        <div className="hidden shrink-0 items-center gap-0.5 sm:flex">
-          <button
-            type="button"
-            onClick={() => navigateBrowserTab(activeTab.id, BROWSER_BOOKMARKS_URL)}
-            title="Bookmarks"
-            aria-label="Bookmarks"
-            className="flex h-8 w-8 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5">
-              <path d="M4 2.5h8a1 1 0 0 1 1 1V13.5l-5-3-5 3V3.5a1 1 0 0 1 1-1z" />
-            </svg>
-          </button>
+        {/* Right Toolbar Cluster */}
+        <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
             onClick={() => navigateBrowserTab(activeTab.id, BROWSER_HISTORY_URL)}
             title="History"
             aria-label="History"
-            className="flex h-8 w-8 items-center justify-center rounded-[5px] text-[var(--os-text-secondary)] hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+            className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] sm:flex dark:hover:bg-white/[0.10]"
           >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round">
               <circle cx="8" cy="8" r="5.5" />
               <path d="M8 4.8V8l2.2 1.4" />
             </svg>
           </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setPrefs((p) => ({
+                ...p,
+                showBookmarksBar: !p.showBookmarksBar,
+              }))
+            }
+            title="Toggle bookmarks bar"
+            aria-label="Toggle bookmarks bar"
+            className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] md:flex dark:hover:bg-white/[0.10]"
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.5">
+              <path d="M4 2.5h8a1 1 0 0 1 1 1V13.5l-5-3-5 3V3.5a1 1 0 0 1 1-1z" />
+            </svg>
+          </button>
+
+          {/* Extensions / OS Helpers popover */}
+          <div ref={toolsRef} className="relative hidden sm:block">
+            <button
+              type="button"
+              onClick={() => {
+                setOverflowMenuOpen(false);
+                setToolsOpen((v) => !v);
+              }}
+              title="Browser helpers"
+              aria-label="Browser helpers"
+              className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.10]"
+            >
+              <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6.5 3a1.5 1.5 0 0 1 3 0v1H12a1 1 0 0 1 1 1v2.5a1.5 1.5 0 0 0 0 3V13a1 1 0 0 1-1 1H9.5a1.5 1.5 0 0 0-3 0H4a1 1 0 0 1-1-1v-2.5a1.5 1.5 0 0 1 0-3V5a1 1 0 0 1 1-1h2.5z" />
+              </svg>
+            </button>
+            {toolsOpen && (
+              <div
+                style={{
+                  backgroundColor: isDark ? "#292a2d" : "#ffffff",
+                  borderColor: chromeBorder,
+                  color: chromeText,
+                }}
+                className="absolute right-0 top-10 z-50 w-[236px] rounded-[12px] border p-2 text-[12px] shadow-2xl"
+              >
+                <p
+                  className="px-2 py-1 text-[11px] font-semibold"
+                  style={{ color: chromeMuted }}
+                >
+                  Active OS helpers
+                </p>
+                <div className="space-y-1 pt-1">
+                  <div className="rounded-[8px] px-2.5 py-2 hover:bg-black/5 dark:hover:bg-white/5">
+                    <p className="font-medium">Adobe Acrobat PDF Handoff</p>
+                    <p className="text-[10.5px]" style={{ color: chromeMuted }}>
+                      Routes local .pdf files to Reader
+                    </p>
+                  </div>
+                  <div className="rounded-[8px] px-2.5 py-2 hover:bg-black/5 dark:hover:bg-white/5">
+                    <p className="font-medium">SSRF Header Probe</p>
+                    <p className="text-[10.5px]" style={{ color: chromeMuted }}>
+                      Checks X-Frame-Options &amp; CSP
+                    </p>
+                  </div>
+                  <div className="rounded-[8px] px-2.5 py-2 hover:bg-black/5 dark:hover:bg-white/5">
+                    <p className="font-medium">Smart Embed Policy</p>
+                    <p className="text-[10.5px]" style={{ color: chromeMuted }}>
+                      Rich preview cards for blocked sites
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openApp("about")}
+            title={PORTFOLIO_PROFILE.name}
+            aria-label="Open About Me"
+            className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.10]"
+          >
+            <UserAvatar size={24} />
+          </button>
+
+          {/* Chrome 3-dot Overflow Menu */}
+          <div ref={overflowRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setToolsOpen(false);
+                setOverflowMenuOpen((v) => !v);
+              }}
+              title="Customize and control browser"
+              aria-label="Browser menu"
+              className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.10]"
+            >
+              <svg viewBox="0 0 16 16" className="h-4 w-4 fill-current" aria-hidden="true">
+                <circle cx="8" cy="3.2" r="1.25" />
+                <circle cx="8" cy="8" r="1.25" />
+                <circle cx="8" cy="12.8" r="1.25" />
+              </svg>
+            </button>
+            {overflowMenuOpen && (
+              <div
+                style={{
+                  backgroundColor: isDark ? "#292a2d" : "#ffffff",
+                  borderColor: chromeBorder,
+                  color: chromeText,
+                }}
+                className="absolute right-0 top-10 z-50 w-[216px] rounded-[12px] border p-1.5 text-[12.5px] shadow-2xl"
+              >
+                {[
+                  {
+                    label: "New tab",
+                    action: () => newBrowserTab(),
+                  },
+                  {
+                    label: prefs.showBookmarksBar
+                      ? "Hide bookmarks bar"
+                      : "Show bookmarks bar",
+                    action: () =>
+                      setPrefs((p) => ({
+                        ...p,
+                        showBookmarksBar: !p.showBookmarksBar,
+                      })),
+                  },
+                  {
+                    label: "Bookmarks",
+                    action: () =>
+                      navigateBrowserTab(activeTab.id, BROWSER_BOOKMARKS_URL),
+                  },
+                  {
+                    label: "History",
+                    action: () =>
+                      navigateBrowserTab(activeTab.id, BROWSER_HISTORY_URL),
+                  },
+                  {
+                    label: "Open Resume.pdf",
+                    action: () => openDocument(RESUME_DOC_ID),
+                  },
+                  {
+                    label: "Browser settings",
+                    action: () => openApp("settings", "personalization"),
+                  },
+                  {
+                    label: "Clear browsing data",
+                    action: () => clearBrowserHistory(),
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      setOverflowMenuOpen(false);
+                      item.action();
+                    }}
+                    className="flex w-full items-center rounded-[7px] px-3 py-2 text-left transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Thin 2px indeterminate accent loading bar */}
+        {/* Thin indeterminate loading bar */}
         {isProbing && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent">
-            <div className="h-full w-1/3 animate-pulse bg-[var(--os-accent-ring)]" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
+            <div className="h-full w-1/3 animate-pulse bg-[#8ab4f8]" />
           </div>
         )}
       </div>
 
-      {/* Compact Bookmarks Bar (desktop) */}
-      <div className="hidden h-7 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--settings-border)] bg-[var(--os-surface-sidebar)] px-2.5 md:flex">
-        {browserBookmarks.map((bm) => (
+      {/* 3. Compact Bookmarks Bar (toggleable, crisp brand favicons, zero yellow shields) */}
+      {prefs.showBookmarksBar && (
+        <div
+          style={{
+            backgroundColor: chromeBookmarkBg,
+            borderColor: chromeBorder,
+          }}
+          className="hidden h-8 shrink-0 items-center gap-1 overflow-x-auto border-b px-2.5 md:flex"
+        >
           <button
-            key={bm.url}
             type="button"
             onClick={() =>
-              navigateBrowserTab(activeTab.id, bm.url, { title: bm.title })
+              navigateBrowserTab(activeTab.id, BROWSER_BOOKMARKS_URL)
             }
-            className="flex shrink-0 items-center gap-1.5 rounded-[4px] px-2 py-0.5 text-[11px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+            title="All Bookmarks"
+            aria-label="Open Bookmarks"
+            className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] opacity-80 transition-colors hover:bg-black/[0.06] hover:opacity-100 dark:hover:bg-white/[0.08]"
           >
-            <TabIcon url={bm.url} />
-            <span>{bm.title}</span>
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+              <rect x="2" y="2" width="5" height="5" rx="1" />
+              <rect x="9" y="2" width="5" height="5" rx="1" />
+              <rect x="2" y="9" width="5" height="5" rx="1" />
+              <rect x="9" y="9" width="5" height="5" rx="1" />
+            </svg>
           </button>
-        ))}
-      </div>
+
+          {browserBookmarks.map((bm) => (
+            <button
+              key={bm.url}
+              type="button"
+              onClick={() =>
+                navigateBrowserTab(activeTab.id, bm.url, { title: bm.title })
+              }
+              className="flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+            >
+              <SiteFavicon url={bm.url} size={14} />
+              <span>{bm.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Embedded View Helper Strip */}
       {showHelperStrip && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--settings-border)] bg-[var(--os-accent-soft)]/50 px-3 py-1.5 text-[11px] text-[var(--os-text-secondary)]">
+        <div
+          style={{ borderColor: chromeBorder }}
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-[#0078d4]/15 px-3 py-1.5 text-[11px]"
+        >
           <span>
             {isMobile
               ? "Inline preview active. Open externally for smoother scrolling."
@@ -619,7 +1024,7 @@ export function BrowserApp() {
               <button
                 type="button"
                 onClick={() => setMobileInlineAllow(false)}
-                className="font-medium text-[var(--os-text-primary)] underline"
+                className="font-medium underline"
               >
                 Exit preview
               </button>
@@ -628,7 +1033,7 @@ export function BrowserApp() {
               href={parsed.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-[4px] bg-[var(--os-accent)] px-2 py-0.5 font-medium text-white hover:opacity-90"
+              className="rounded-full bg-[#0078d4] px-2.5 py-0.5 font-medium text-white hover:opacity-90"
             >
               Open in Real Tab ↗
             </a>
@@ -638,7 +1043,7 @@ export function BrowserApp() {
                 setHelperDismissedFor(`${activeTab.id}:${parsed.url}`)
               }
               aria-label="Dismiss helper banner"
-              className="px-1 text-[var(--os-text-muted)] hover:text-[var(--os-text-primary)]"
+              className="px-1 opacity-70 hover:opacity-100"
             >
               ×
             </button>
@@ -646,86 +1051,426 @@ export function BrowserApp() {
         </div>
       )}
 
-      {/* Main Viewport */}
-      <div className="min-h-0 flex-1 overflow-auto">
-        {/* MODE A1: New Tab */}
+      {/* 4. Main Browser Viewport */}
+      <div className="relative min-h-0 flex-1 overflow-auto">
+        {/* MODE A1: Authentic Chrome-Inspired New Tab Page */}
         {parsed.kind === "internal" && parsed.page === "newtab" && (
-          <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center px-6 py-10">
-            <div className="mb-6 flex items-center gap-3">
-              <AppIcon id="browser" className="h-10 w-10" />
-              <div>
-                <h1 className="text-[20px] font-semibold leading-tight">
-                  {PORTFOLIO_PROFILE.osName} Browser
-                </h1>
-                <p className="text-[12px] text-[var(--os-text-muted)]">
-                  Search projects, open live demos, or preview external links
-                </p>
+          <div
+            style={{
+              ...ntpBgStyle,
+              color: ntpLightMode ? "#1f1f1f" : "#e8eaed",
+            }}
+            className="relative flex min-h-full flex-col justify-between p-5"
+          >
+            {/* NTP Top-Right Utility Bar */}
+            <div className="flex items-center justify-end gap-3 text-[12.5px]">
+              <button
+                type="button"
+                onClick={() => openApp("contact")}
+                className="hover:underline"
+              >
+                Contact
+              </button>
+              <button
+                type="button"
+                onClick={() => openDocument(RESUME_DOC_ID)}
+                className="hover:underline"
+              >
+                Resume
+              </button>
+
+              {/* 9-Dot Apps Waffle */}
+              <div ref={waffleRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setWaffleOpen((v) => !v)}
+                  title="SayantanOS Apps"
+                  aria-label="Open SayantanOS apps"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                    ntpLightMode
+                      ? "hover:bg-black/[0.08]"
+                      : "hover:bg-white/[0.12]"
+                  }`}
+                >
+                  <svg viewBox="0 0 18 18" className="h-4 w-4 fill-current" aria-hidden="true">
+                    {[3, 9, 15].flatMap((x) =>
+                      [3, 9, 15].map((y) => (
+                        <circle key={`${x}-${y}`} cx={x} cy={y} r="1.45" />
+                      ))
+                    )}
+                  </svg>
+                </button>
+
+                {waffleOpen && (
+                  <div
+                    style={{
+                      backgroundColor: ntpLightMode ? "#ffffff" : "#292a2d",
+                      color: ntpLightMode ? "#1f1f1f" : "#e8eaed",
+                      borderColor: ntpLightMode
+                        ? "rgba(0,0,0,0.08)"
+                        : "rgba(255,255,255,0.1)",
+                    }}
+                    className="absolute right-0 top-11 z-40 grid w-[264px] grid-cols-3 gap-2 rounded-[16px] border p-3 shadow-2xl"
+                  >
+                    {OS_APPS.map((app) => (
+                      <button
+                        key={app.id}
+                        type="button"
+                        onClick={() => {
+                          setWaffleOpen(false);
+                          openApp(app.id);
+                        }}
+                        className="flex flex-col items-center gap-1.5 rounded-[10px] p-2.5 text-center transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                      >
+                        <AppIcon id={app.id} className="h-7 w-7" />
+                        <span className="truncate text-[11px]">
+                          {app.shortName}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openApp("about")}
+                aria-label="Open About Me"
+                className="rounded-full"
+              >
+                <UserAvatar size={30} />
+              </button>
+            </div>
+
+            {/* Centered Chrome Hero */}
+            <div className="mx-auto my-auto flex w-full max-w-[660px] flex-col items-center py-6">
+              <h1 className="mb-7 text-center text-[clamp(2rem,4.5vw,3.1rem)] font-semibold tracking-tight">
+                {PORTFOLIO_PROFILE.osName} Browser
+              </h1>
+
+              {/* Signature Bright Elevated Pill Search Bar */}
+              <form
+                onSubmit={handleNewTabSubmit}
+                className="flex h-12 w-full max-w-[580px] items-center gap-3 rounded-full bg-white pl-4 pr-2 text-[#1f1f1f] shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
+              >
+                <svg
+                  viewBox="0 0 18 18"
+                  className="h-[18px] w-[18px] shrink-0 fill-none stroke-[#5f6368]"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="8" cy="8" r="5" />
+                  <line x1="12" y1="12" x2="15.5" y2="15.5" />
+                </svg>
+                <input
+                  type="text"
+                  value={newTabSearch}
+                  onChange={(e) => setNewTabSearch(e.target.value)}
+                  placeholder="Search portfolio or enter web address"
+                  aria-label="Search portfolio or enter web address"
+                  className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-[#1f1f1f] placeholder:text-[#5f6368] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f3f4] text-[#1f1f1f] transition-colors hover:bg-[#e2e5e8]"
+                >
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="3" y1="8" x2="13" y2="8" />
+                    <path d="M9 4l4 4-4 4" />
+                  </svg>
+                </button>
+              </form>
+
+              {/* 3 Compact Pill Action Chips */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openApp("projects", "home")}
+                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                    ntpLightMode
+                      ? "bg-black/[0.06] text-[#1f1f1f] hover:bg-black/[0.11]"
+                      : "bg-white/[0.12] text-[#e8eaed] hover:bg-white/[0.2]"
+                  }`}
+                >
+                  Search Projects
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDocument(RESUME_DOC_ID)}
+                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                    ntpLightMode
+                      ? "bg-black/[0.06] text-[#1f1f1f] hover:bg-black/[0.11]"
+                      : "bg-white/[0.12] text-[#e8eaed] hover:bg-white/[0.2]"
+                  }`}
+                >
+                  View Resume
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openApp("terminal")}
+                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                    ntpLightMode
+                      ? "bg-black/[0.06] text-[#1f1f1f] hover:bg-black/[0.11]"
+                      : "bg-white/[0.12] text-[#e8eaed] hover:bg-white/[0.2]"
+                  }`}
+                >
+                  Open Terminal
+                </button>
+              </div>
+
+              {/* Clean Circular Shortcut Tiles */}
+              <div className="mt-8 flex flex-wrap items-start justify-center gap-2">
+                {defaultShortcuts.map((tile) => (
+                  <button
+                    key={tile.key}
+                    type="button"
+                    onClick={() =>
+                      tile.isPdf
+                        ? openDocument(RESUME_DOC_ID)
+                        : navigateBrowserTab(activeTab.id, tile.url, {
+                            title: tile.label,
+                            meta: "meta" in tile ? tile.meta : undefined,
+                          })
+                    }
+                    className={`flex w-[88px] flex-col items-center gap-2 rounded-[10px] p-2.5 text-center transition-colors ${
+                      ntpLightMode
+                        ? "hover:bg-black/[0.06]"
+                        : "hover:bg-white/[0.10]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${
+                        ntpLightMode ? "bg-[#e8eaed]" : "bg-[#303134]/95"
+                      }`}
+                    >
+                      <SiteFavicon url={tile.url} size={24} />
+                    </span>
+                    <span className="w-full truncate text-[12px]">
+                      {tile.label}
+                    </span>
+                  </button>
+                ))}
+
+                {prefs.customShortcuts.map((cs) => (
+                  <div
+                    key={cs.id}
+                    className={`group relative flex w-[88px] flex-col items-center gap-2 rounded-[10px] p-2.5 text-center transition-colors ${
+                      ntpLightMode
+                        ? "hover:bg-black/[0.06]"
+                        : "hover:bg-white/[0.10]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => removeCustomShortcut(cs.id)}
+                      aria-label={`Remove ${cs.label}`}
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100"
+                    >
+                      ×
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateBrowserTab(activeTab.id, cs.url, {
+                          title: cs.label,
+                        })
+                      }
+                      className="flex w-full flex-col items-center gap-2"
+                    >
+                      <span
+                        className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${
+                          ntpLightMode ? "bg-[#e8eaed]" : "bg-[#303134]/95"
+                        }`}
+                      >
+                        <SiteFavicon url={cs.url} size={24} />
+                      </span>
+                      <span className="w-full truncate text-[12px]">
+                        {cs.label}
+                      </span>
+                    </button>
+                  </div>
+                ))}
+
+                {/* + Add shortcut tile */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShortcutError(null);
+                    setAddShortcutOpen(true);
+                  }}
+                  className={`flex w-[88px] flex-col items-center gap-2 rounded-[10px] p-2.5 text-center transition-colors ${
+                    ntpLightMode
+                      ? "hover:bg-black/[0.06]"
+                      : "hover:bg-white/[0.10]"
+                  }`}
+                >
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-full text-[22px] shadow-sm ${
+                      ntpLightMode ? "bg-[#e8eaed]" : "bg-[#303134]/95"
+                    }`}
+                  >
+                    +
+                  </span>
+                  <span className="w-full truncate text-[12px]">
+                    Add shortcut
+                  </span>
+                </button>
               </div>
             </div>
 
-            <form
-              onSubmit={handleNewTabSubmit}
-              className="mb-8 flex h-11 w-full max-w-xl items-center gap-2.5 rounded-full border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-4 shadow-sm transition-colors focus-within:border-[var(--os-accent-ring)]"
-            >
-              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 fill-none stroke-[var(--os-accent-ring)]" strokeWidth="1.6">
-                <circle cx="7" cy="7" r="4.5" />
-                <line x1="10.5" y1="10.5" x2="14" y2="14" />
-              </svg>
-              <input
-                type="text"
-                value={newTabSearch}
-                onChange={(e) => setNewTabSearch(e.target.value)}
-                placeholder="Search portfolio or enter web address..."
-                className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-[var(--os-text-primary)] placeholder:text-[var(--os-text-muted)] focus:outline-none"
-              />
-            </form>
-
-            <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {quickAccessLinks.map((tile) => (
+            {/* Bottom-right Customize pill */}
+            <div className="flex justify-end">
+              <div className="relative">
                 <button
-                  key={tile.key}
                   type="button"
-                  onClick={() =>
-                    tile.kind === "pdf"
-                      ? openDocument(RESUME_DOC_ID)
-                      : navigateBrowserTab(activeTab.id, tile.url, {
-                          title: tile.label,
-                          meta: "meta" in tile ? tile.meta : undefined,
-                        })
-                  }
-                  className="settings-card settings-card-interactive flex flex-col items-center gap-1.5 rounded-[10px] p-3.5 text-center"
+                  onClick={() => setCustomizeOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium shadow-md transition-colors ${
+                    ntpLightMode
+                      ? "bg-white text-[#1f1f1f] hover:bg-[#f1f3f4]"
+                      : "bg-[#303134] text-[#8ab4f8] hover:bg-[#3c4043]"
+                  }`}
                 >
-                  {tile.kind === "pdf" ? (
-                    <PdfFileIcon className="h-7 w-6" />
-                  ) : (
-                    <TabIcon url={tile.url} />
-                  )}
-                  <span className="w-full truncate text-[12px] font-medium">
-                    {tile.label}
-                  </span>
-                  <span className="w-full truncate text-[10.5px] text-[var(--os-text-muted)]">
-                    {tile.subtitle}
-                  </span>
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.5">
+                    <path d="M11.2 2.4 13.6 4.8 5.2 13.2 2 14l.8-3.2z" />
+                  </svg>
+                  <span>Customize</span>
                 </button>
-              ))}
+
+                {customizeOpen && (
+                  <div
+                    style={{
+                      backgroundColor: ntpLightMode ? "#ffffff" : "#292a2d",
+                      color: ntpLightMode ? "#1f1f1f" : "#e8eaed",
+                      borderColor: ntpLightMode
+                        ? "rgba(0,0,0,0.08)"
+                        : "rgba(255,255,255,0.1)",
+                    }}
+                    className="absolute bottom-10 right-0 z-40 w-[236px] rounded-[14px] border p-3.5 text-[12px] shadow-2xl"
+                  >
+                    <p className="mb-2 font-semibold">New Tab background</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          ["midnight", "Midnight Glow"],
+                          ["solid-dark", "Solid Dark"],
+                          ["wallpaper", "OS Wallpaper"],
+                          ["minimal-light", "Minimal Light"],
+                        ] as Array<[NtpTheme, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() =>
+                            setPrefs((p) => ({ ...p, ntpTheme: id }))
+                          }
+                          className={`rounded-[8px] border px-2 py-2 text-[11px] font-medium transition-colors ${
+                            prefs.ntpTheme === id
+                              ? "border-[#8ab4f8] bg-[#8ab4f8]/20"
+                              : "border-transparent bg-black/10 hover:bg-black/15 dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="mt-3 flex cursor-pointer items-center justify-between border-t border-white/10 pt-2.5 text-[11.5px]">
+                      <span>Show bookmarks bar</span>
+                      <input
+                        type="checkbox"
+                        checked={prefs.showBookmarksBar}
+                        onChange={(e) =>
+                          setPrefs((p) => ({
+                            ...p,
+                            showBookmarksBar: e.target.checked,
+                          }))
+                        }
+                        className="accent-[#8ab4f8]"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <p className="mt-8 text-center text-[11px] text-[var(--os-text-muted)]">
-              Cross-origin sites that block embedding open as preview cards with
-              one-click launch.
-            </p>
+            {/* + Add Shortcut Modal */}
+            {addShortcutOpen && (
+              <div
+                className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4"
+                onClick={() => setAddShortcutOpen(false)}
+              >
+                <form
+                  onSubmit={handleAddCustomShortcut}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    backgroundColor: isDark ? "#292a2d" : "#ffffff",
+                    color: chromeText,
+                    borderColor: chromeBorder,
+                  }}
+                  className="w-full max-w-sm rounded-[14px] border p-5 shadow-2xl"
+                >
+                  <h2 className="text-[16px] font-semibold">Add shortcut</h2>
+                  {shortcutError && (
+                    <p className="mt-2 text-[12px] text-[#f87171]">
+                      {shortcutError}
+                    </p>
+                  )}
+                  <label className="mt-3 block text-[12px]">
+                    <span className="mb-1 block opacity-75">Name</span>
+                    <input
+                      type="text"
+                      value={shortcutName}
+                      onChange={(e) => setShortcutName(e.target.value)}
+                      placeholder="Example"
+                      style={{ backgroundColor: chromeOmniboxBg }}
+                      className="w-full rounded-[8px] px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-[#8ab4f8]"
+                    />
+                  </label>
+                  <label className="mt-3 block text-[12px]">
+                    <span className="mb-1 block opacity-75">URL</span>
+                    <input
+                      type="text"
+                      value={shortcutUrl}
+                      onChange={(e) => setShortcutUrl(e.target.value)}
+                      placeholder="https://example.com"
+                      style={{ backgroundColor: chromeOmniboxBg }}
+                      className="w-full rounded-[8px] px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-[#8ab4f8]"
+                    />
+                  </label>
+                  <div className="mt-5 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAddShortcutOpen(false)}
+                      className="rounded-full px-4 py-1.5 text-[12px] font-medium hover:bg-black/10 dark:hover:bg-white/10"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-full bg-[#8ab4f8] px-4 py-1.5 text-[12px] font-semibold text-[#1f1f1f] hover:opacity-90"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
           </div>
         )}
 
         {/* MODE A2: Local Search Results */}
         {parsed.kind === "internal" && parsed.page === "search" && (
           <div className="mx-auto max-w-3xl space-y-5 px-6 py-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--settings-border)] pb-4">
+            <div
+              style={{ borderColor: chromeBorder }}
+              className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
+            >
               <div>
                 <h1 className="text-[20px] font-semibold">
                   Results for &ldquo;{searchQuery}&rdquo;
                 </h1>
-                <p className="text-[12px] text-[var(--os-text-muted)]">
+                <p className="text-[12px]" style={{ color: chromeMuted }}>
                   Searching {PORTFOLIO_PROFILE.osName} locally
                 </p>
               </div>
@@ -736,7 +1481,7 @@ export function BrowserApp() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="fluent-btn-primary rounded-[6px] px-3 py-1.5 text-[11.5px] font-medium"
+                  className="rounded-full bg-[#8ab4f8] px-3.5 py-1.5 text-[12px] font-semibold text-[#1f1f1f] hover:opacity-90"
                 >
                   Search Google ↗
                 </a>
@@ -746,7 +1491,8 @@ export function BrowserApp() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3 py-1.5 text-[11.5px] font-medium hover:bg-[var(--settings-card-hover)]"
+                  style={{ borderColor: chromeBorder }}
+                  className="rounded-full border px-3.5 py-1.5 text-[12px] font-medium hover:bg-white/[0.08]"
                 >
                   DuckDuckGo ↗
                 </a>
@@ -760,18 +1506,23 @@ export function BrowserApp() {
                   {localSearchResults.projects.map((p) => (
                     <div
                       key={p.slug}
-                      className="settings-card flex items-center justify-between gap-3 rounded-[8px] px-4 py-3"
+                      style={{ borderColor: chromeBorder }}
+                      className="flex items-center justify-between gap-3 rounded-[10px] border bg-black/5 px-4 py-3 dark:bg-white/[0.04]"
                     >
                       <div className="min-w-0">
                         <p className="text-[13px] font-semibold">{p.title}</p>
-                        <p className="truncate text-[11.5px] text-[var(--os-text-muted)]">
+                        <p
+                          className="truncate text-[11.5px]"
+                          style={{ color: chromeMuted }}
+                        >
                           {p.summary}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => openApp("projects", p.slug)}
-                        className="shrink-0 rounded-[5px] border border-[var(--settings-border-strong)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--settings-card-hover)]"
+                        style={{ borderColor: chromeBorder }}
+                        className="shrink-0 rounded-full border px-3 py-1 text-[11.5px] font-medium hover:bg-white/[0.1]"
                       >
                         Open
                       </button>
@@ -788,7 +1539,8 @@ export function BrowserApp() {
                   {localSearchResults.docs.map((d) => (
                     <div
                       key={d.id}
-                      className="settings-card flex items-center justify-between gap-3 rounded-[8px] px-4 py-3"
+                      style={{ borderColor: chromeBorder }}
+                      className="flex items-center justify-between gap-3 rounded-[10px] border bg-black/5 px-4 py-3 dark:bg-white/[0.04]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <PdfFileIcon className="h-5 w-4 shrink-0" />
@@ -799,7 +1551,8 @@ export function BrowserApp() {
                       <button
                         type="button"
                         onClick={() => openDocument(d.id)}
-                        className="shrink-0 rounded-[5px] border border-[var(--settings-border-strong)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--settings-card-hover)]"
+                        style={{ borderColor: chromeBorder }}
+                        className="shrink-0 rounded-full border px-3 py-1 text-[11.5px] font-medium hover:bg-white/[0.1]"
                       >
                         View PDF
                       </button>
@@ -813,7 +1566,10 @@ export function BrowserApp() {
               localSearchResults.projects.length === 0 &&
               localSearchResults.docs.length === 0 &&
               localSearchResults.socials.length === 0 && (
-                <p className="py-8 text-center text-[13px] text-[var(--os-text-muted)]">
+                <p
+                  className="py-8 text-center text-[13px]"
+                  style={{ color: chromeMuted }}
+                >
                   No local matches found. Use Google or DuckDuckGo above to
                   search the web.
                 </p>
@@ -825,9 +1581,15 @@ export function BrowserApp() {
         {parsed.kind === "internal" && parsed.page === "bookmarks" && (
           <div className="mx-auto max-w-3xl px-6 py-6">
             <h1 className="mb-4 text-[22px] font-semibold">Bookmarks</h1>
-            <div className="settings-card divide-y divide-[var(--settings-border)] overflow-hidden rounded-[10px]">
+            <div
+              style={{ borderColor: chromeBorder }}
+              className="divide-y divide-white/[0.08] overflow-hidden rounded-[12px] border bg-black/5 dark:bg-white/[0.03]"
+            >
               {browserBookmarks.length === 0 ? (
-                <p className="px-4 py-8 text-center text-[12px] text-[var(--os-text-muted)]">
+                <p
+                  className="px-4 py-8 text-center text-[12px]"
+                  style={{ color: chromeMuted }}
+                >
                   No bookmarks saved yet.
                 </p>
               ) : (
@@ -845,12 +1607,15 @@ export function BrowserApp() {
                       }
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
-                      <TabIcon url={bm.url} />
+                      <SiteFavicon url={bm.url} size={18} />
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-medium">
                           {bm.title}
                         </p>
-                        <p className="truncate text-[11px] text-[var(--os-text-muted)]">
+                        <p
+                          className="truncate text-[11px]"
+                          style={{ color: chromeMuted }}
+                        >
                           {bm.url}
                         </p>
                       </div>
@@ -859,14 +1624,16 @@ export function BrowserApp() {
                       <button
                         type="button"
                         onClick={() => handleCopy(bm.url)}
-                        className="rounded-[5px] border border-[var(--settings-border)] px-2 py-1 text-[11px] hover:bg-[var(--settings-card-hover)]"
+                        style={{ borderColor: chromeBorder }}
+                        className="rounded-full border px-2.5 py-1 text-[11px] hover:bg-white/[0.08]"
                       >
                         {copiedUrl === bm.url ? "Copied" : "Copy"}
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleBookmark(bm.url, bm.title)}
-                        className="rounded-[5px] border border-[var(--settings-border)] px-2 py-1 text-[11px] text-[var(--os-text-muted)] hover:bg-[#c42b1c] hover:text-white"
+                        style={{ borderColor: chromeBorder }}
+                        className="rounded-full border px-2.5 py-1 text-[11px] hover:bg-[#c42b1c] hover:text-white"
                       >
                         Remove
                       </button>
@@ -887,15 +1654,22 @@ export function BrowserApp() {
                 <button
                   type="button"
                   onClick={clearBrowserHistory}
-                  className="rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3 py-1.5 text-[11.5px] font-medium hover:bg-[var(--settings-card-hover)]"
+                  style={{ borderColor: chromeBorder }}
+                  className="rounded-full border px-3.5 py-1.5 text-[11.5px] font-medium hover:bg-white/[0.08]"
                 >
                   Clear history
                 </button>
               )}
             </div>
-            <div className="settings-card divide-y divide-[var(--settings-border)] overflow-hidden rounded-[10px]">
+            <div
+              style={{ borderColor: chromeBorder }}
+              className="divide-y divide-white/[0.08] overflow-hidden rounded-[12px] border bg-black/5 dark:bg-white/[0.03]"
+            >
               {browserHistory.length === 0 ? (
-                <p className="px-4 py-8 text-center text-[12px] text-[var(--os-text-muted)]">
+                <p
+                  className="px-4 py-8 text-center text-[12px]"
+                  style={{ color: chromeMuted }}
+                >
                   Browsing history is empty.
                 </p>
               ) : (
@@ -908,20 +1682,26 @@ export function BrowserApp() {
                         title: h.title,
                       })
                     }
-                    className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-[var(--settings-nav-hover)]"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/[0.06]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <TabIcon url={h.url} />
+                      <SiteFavicon url={h.url} size={16} />
                       <div className="min-w-0">
                         <p className="truncate text-[12.5px] font-medium">
                           {h.title}
                         </p>
-                        <p className="truncate text-[11px] text-[var(--os-text-muted)]">
+                        <p
+                          className="truncate text-[11px]"
+                          style={{ color: chromeMuted }}
+                        >
                           {h.url}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 text-[10.5px] text-[var(--os-text-muted)]">
+                    <span
+                      className="shrink-0 text-[10.5px]"
+                      style={{ color: chromeMuted }}
+                    >
                       {new Date(h.visitedAt).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -941,7 +1721,7 @@ export function BrowserApp() {
             <h1 className="text-[20px] font-semibold">
               You&apos;re already inside {PORTFOLIO_PROFILE.osName}
             </h1>
-            <p className="mt-1.5 text-[13px] text-[var(--os-text-muted)]">
+            <p className="mt-1.5 text-[13px]" style={{ color: chromeMuted }}>
               To avoid nesting the OS inside itself, pick a native app below or
               open the text summary.
             </p>
@@ -949,28 +1729,31 @@ export function BrowserApp() {
               <button
                 type="button"
                 onClick={() => openApp("about")}
-                className="fluent-btn-primary rounded-[6px] px-3.5 py-2 text-[12px] font-medium"
+                className="rounded-full bg-[#8ab4f8] px-4 py-2 text-[12px] font-semibold text-[#1f1f1f]"
               >
                 About Me
               </button>
               <button
                 type="button"
                 onClick={() => openApp("projects", "home")}
-                className="rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-2 text-[12px] font-medium hover:bg-[var(--settings-card-hover)]"
+                style={{ borderColor: chromeBorder }}
+                className="rounded-full border px-4 py-2 text-[12px] font-medium hover:bg-white/[0.08]"
               >
                 File Explorer
               </button>
               <button
                 type="button"
                 onClick={() => openDocument(RESUME_DOC_ID)}
-                className="rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-2 text-[12px] font-medium hover:bg-[var(--settings-card-hover)]"
+                style={{ borderColor: chromeBorder }}
+                className="rounded-full border px-4 py-2 text-[12px] font-medium hover:bg-white/[0.08]"
               >
                 Adobe Acrobat
               </button>
               <button
                 type="button"
                 onClick={() => navigateBrowserTab(activeTab.id, "/llms.txt")}
-                className="rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-2 text-[12px] font-medium hover:bg-[var(--settings-card-hover)]"
+                style={{ borderColor: chromeBorder }}
+                className="rounded-full border px-4 py-2 text-[12px] font-medium hover:bg-white/[0.08]"
               >
                 Open /llms.txt
               </button>
@@ -984,13 +1767,13 @@ export function BrowserApp() {
             <h1 className="text-[19px] font-semibold text-[#f87171]">
               Unable to open address
             </h1>
-            <p className="mt-2 text-[13px] text-[var(--os-text-muted)]">
+            <p className="mt-2 text-[13px]" style={{ color: chromeMuted }}>
               {parsed.reason}
             </p>
             <button
               type="button"
               onClick={() => navigateBrowserTab(activeTab.id, BROWSER_NEW_TAB_URL)}
-              className="fluent-btn-primary mt-5 rounded-[6px] px-4 py-2 text-[12px] font-medium"
+              className="mt-5 rounded-full bg-[#8ab4f8] px-4 py-2 text-[12px] font-semibold text-[#1f1f1f]"
             >
               Return to New Tab
             </button>
@@ -1012,9 +1795,18 @@ export function BrowserApp() {
         {/* MODE C: Smart Link Shield / Preview Card */}
         {parsed.kind === "external" && !shouldEmbedIframe && (
           <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center px-6 py-8">
-            <div className="settings-card w-full overflow-hidden rounded-[12px]">
+            <div
+              style={{
+                backgroundColor: isDark ? "#292a2d" : "#ffffff",
+                borderColor: chromeBorder,
+              }}
+              className="w-full overflow-hidden rounded-[16px] border shadow-xl"
+            >
               {previewMeta.thumbnailUrl && (
-                <div className="h-44 w-full overflow-hidden border-b border-[var(--settings-border)] bg-black/25">
+                <div
+                  style={{ borderColor: chromeBorder }}
+                  className="h-44 w-full overflow-hidden border-b bg-black/25"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={previewMeta.thumbnailUrl}
@@ -1025,25 +1817,43 @@ export function BrowserApp() {
               )}
 
               <div className="p-6">
-                <div className="mb-3 flex items-center gap-2 text-[11.5px] text-[var(--os-text-muted)]">
-                  <TabIcon url={parsed.url} />
+                <div
+                  className="mb-3 flex items-center gap-2 text-[12px]"
+                  style={{ color: chromeMuted }}
+                >
+                  <SiteFavicon
+                    url={parsed.url}
+                    iconUrl={activeTab.iconUrl}
+                    size={18}
+                  />
                   <span className="truncate font-mono">
                     {extractDomain(parsed.url)}
                   </span>
                 </div>
 
-                <h1 className="text-[19px] font-semibold leading-snug text-[var(--os-text-primary)]">
+                <h1 className="text-[19px] font-semibold leading-snug">
                   {previewMeta.title}
                 </h1>
 
                 {previewMeta.description && (
-                  <p className="mt-2 text-[13px] leading-relaxed text-[var(--os-text-secondary)]">
+                  <p
+                    className="mt-2 text-[13px] leading-relaxed"
+                    style={{ color: isDark ? "#bdc1c6" : "#3c4043" }}
+                  >
                     {previewMeta.description}
                   </p>
                 )}
 
-                {/* Honest status badge */}
-                <div className="mt-4 rounded-[8px] border border-[var(--settings-border)] bg-[var(--settings-nav-hover)] px-3.5 py-2.5 text-[11.5px] text-[var(--os-text-muted)]">
+                <div
+                  style={{
+                    borderColor: chromeBorder,
+                    backgroundColor: isDark
+                      ? "rgba(255,255,255,0.04)"
+                      : "rgba(0,0,0,0.03)",
+                    color: chromeMuted,
+                  }}
+                  className="mt-4 rounded-[10px] border px-3.5 py-2.5 text-[11.5px]"
+                >
                   {isMobile
                     ? "Mobile devices open external sites outside nested frames for smoother scrolling."
                     : policy === "blocked"
@@ -1056,13 +1866,12 @@ export function BrowserApp() {
                           "This site may restrict inline iframe embedding."}
                 </div>
 
-                {/* Primary & Handoff Buttons */}
                 <div className="mt-5 flex flex-wrap items-center gap-2">
                   <a
                     href={parsed.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="fluent-btn-primary inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 text-[12.5px] font-semibold"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#8ab4f8] px-4 py-2 text-[12.5px] font-semibold text-[#1f1f1f] hover:opacity-90"
                   >
                     <span>Open in New Tab</span>
                     <span aria-hidden="true">↗</span>
@@ -1071,7 +1880,8 @@ export function BrowserApp() {
                   <button
                     type="button"
                     onClick={() => handleCopy(parsed.url)}
-                    className="rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-2 text-[12.5px] font-medium hover:bg-[var(--settings-card-hover)]"
+                    style={{ borderColor: chromeBorder }}
+                    className="rounded-full border px-4 py-2 text-[12.5px] font-medium hover:bg-black/5 dark:hover:bg-white/[0.08]"
                   >
                     {copiedUrl === parsed.url ? "Copied!" : "Copy URL"}
                   </button>
@@ -1080,19 +1890,18 @@ export function BrowserApp() {
                     <button
                       type="button"
                       onClick={handleHandoffClick}
-                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--os-accent-ring)]/40 bg-[var(--os-accent-soft)] px-3.5 py-2 text-[12.5px] font-medium text-[var(--os-text-primary)] hover:opacity-90"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#8ab4f8]/40 bg-[#8ab4f8]/15 px-4 py-2 text-[12.5px] font-medium hover:bg-[#8ab4f8]/25"
                     >
                       <span>{handoff.label}</span>
                     </button>
                   )}
                 </div>
 
-                {/* Optional inline preview trigger */}
                 {isMobile && policy === "allow-embed" && (
                   <button
                     type="button"
                     onClick={() => setMobileInlineAllow(true)}
-                    className="mt-4 text-[11.5px] font-medium text-[var(--os-accent-ring)] hover:underline"
+                    className="mt-4 text-[11.5px] font-medium text-[#8ab4f8] hover:underline"
                   >
                     Try inline preview
                   </button>
@@ -1102,7 +1911,7 @@ export function BrowserApp() {
                   <button
                     type="button"
                     onClick={() => setTabEmbedOverride(activeTab.id, true)}
-                    className="mt-4 text-[11.5px] font-medium text-[var(--os-accent-ring)] hover:underline"
+                    className="mt-4 text-[11.5px] font-medium text-[#8ab4f8] hover:underline"
                   >
                     Try embedding anyway
                   </button>
@@ -1113,20 +1922,26 @@ export function BrowserApp() {
                     <button
                       type="button"
                       onClick={() => setShowAdvancedBlocked((v) => !v)}
-                      className="text-[11px] text-[var(--os-text-muted)] hover:underline"
+                      className="text-[11px] hover:underline"
+                      style={{ color: chromeMuted }}
                     >
-                      {showAdvancedBlocked ? "Hide advanced" : "Advanced options"}
+                      {showAdvancedBlocked
+                        ? "Hide advanced"
+                        : "Advanced options"}
                     </button>
                     {showAdvancedBlocked && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--os-text-muted)]">
+                      <div
+                        className="mt-2 flex flex-wrap items-center gap-2 text-[11px]"
+                        style={{ color: chromeMuted }}
+                      >
                         <span>
-                          {extractDomain(parsed.url)} will usually refuse to render
-                          in an iframe.
+                          {extractDomain(parsed.url)} will usually refuse to
+                          render in an iframe.
                         </span>
                         <button
                           type="button"
                           onClick={() => setTabEmbedOverride(activeTab.id, true)}
-                          className="font-medium text-[var(--os-accent-ring)] hover:underline"
+                          className="font-medium text-[#8ab4f8] hover:underline"
                         >
                           Try embedding anyway
                         </button>

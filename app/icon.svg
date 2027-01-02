@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 420" width="100%" height="100%">
+  <defs>
+    <!-- Left Crescent: Blue to Cyan Gradient -->
+    <linearGradient id="blueShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+
+    <!-- Center Lens: Blue (Cyan) to Green (Emerald) Gradient -->
+    <linearGradient id="blueToGreen" x1="0%" y1="20%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="55%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+
+    <!-- Right Crescent: Orange to Yellow Gradient -->
+    <linearGradient id="orangeToYellow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f97316" />
+      <stop offset="50%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#facc15" />
+    </linearGradient>
+
+    <!-- Orbit Ring & Star Accent Gradient -->
+    <linearGradient id="orbitStroke" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+
+    <!-- Main Tilted Oval Clip Path -->
+    <clipPath id="mainOvalClip">
+      <ellipse cx="250" cy="215" rx="230" ry="152" transform="rotate(14 250 215)" />
+    </clipPath>
+  </defs>
+
+  <!-- 1. Clipped 3-Zone Main Body -->
+  <g clip-path="url(#mainOvalClip)">
+    <!-- Top-Left Zone (Blue Shaded) -->
+    <rect x="-50" y="-50" width="600" height="265" transform="rotate(-35 255 210)" fill="url(#blueShade)" />
+    
+    <!-- Bottom-Right Zone (Orange to Yellow) -->
+    <rect x="-50" y="210" width="600" height="300" transform="rotate(-35 255 210)" fill="url(#orangeToYellow)" />
+
+    <!-- Center Overlapping Zone (Blue to Green Gradient) -->
+    <ellipse cx="255" cy="210" rx="225" ry="132" transform="rotate(-35 255 210)" fill="url(#blueToGreen)" stroke="#050b14" stroke-width="2" stroke-opacity="0.25" />
+  </g>
+
+  <!-- Subtle Outer Border on Main Oval -->
+  <ellipse cx="250" cy="215" rx="230" ry="152" transform="rotate(14 250 215)" fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2" />
+
+  <!-- 2. Tilted Orbital Ring -->
+  <ellipse cx="255" cy="210" rx="225" ry="132" transform="rotate(-35 255 210)" fill="none" stroke="url(#orbitStroke)" stroke-width="6" />
+
+  <!-- 3. Top-Right 4-Point Star (Orange-Yellow Gradient) -->
+  <path d="M 0 -38 Q 3 -7 38 0 Q 3 7 0 38 Q -3 7 -38 0 Q -3 -7 0 -38 Z" transform="translate(448, 92)" fill="url(#orangeToYellow)" stroke="#050b14" stroke-width="2.5" />
+
+  <!-- 4. Bottom-Left 4-Point Star (Cyan-Green Gradient) -->
+  <path d="M 0 -38 Q 3 -7 38 0 Q 3 7 0 38 Q -3 7 -38 0 Q -3 -7 0 -38 Z" transform="translate(62, 336)" fill="url(#blueToGreen)" stroke="#050b14" stroke-width="2.5" />
+
+  <!-- 5. Center "Sp" Serif Typography -->
+  <text x="252" y="262" text-anchor="middle" font-family="Georgia, &#39;Times New Roman&#39;, Times, serif" font-size="175" font-weight="500" fill="#050b14" letter-spacing="-2">
+    Sp
+  </text>
+</svg>

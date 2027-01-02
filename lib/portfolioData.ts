@@ -8,6 +8,8 @@ export type AppId =
   | "github"
   | "terminal"
   | "browser"
+  | "music"
+  | "video"
   | "contact"
   | "settings";
 
@@ -759,6 +761,34 @@ export const OS_APPS: OSAppDefinition[] = [
     defaultPosition: { x: 104, y: 26 },
   },
   {
+    id: "music",
+    name: "Music",
+    shortName: "Music",
+    route: "/music",
+    description:
+      "YouTube Music & Windows 11 Media Player with curated tracks, queue, shuffle, and local audio support.",
+    showOnDesktop: true,
+    pinnedOnTaskbar: false,
+    pinnedOnDock: false,
+    accentColor: "#ec4899",
+    defaultSize: { width: 980, height: 650 },
+    defaultPosition: { x: 120, y: 30 },
+  },
+  {
+    id: "video",
+    name: "Videos",
+    shortName: "Videos",
+    route: "/videos",
+    description:
+      "Clean Windows 11 video player supporting local .mp4/.webm files, drag-and-drop, and YouTube links.",
+    showOnDesktop: true,
+    pinnedOnTaskbar: false,
+    pinnedOnDock: false,
+    accentColor: "#6366f1",
+    defaultSize: { width: 960, height: 620 },
+    defaultPosition: { x: 140, y: 38 },
+  },
+  {
     id: "contact",
     name: "Contact",
     shortName: "Mail",
@@ -1232,6 +1262,18 @@ export const OG_CARDS: Record<
     subtitle: "Multi-tab Edge-style browser with smart link previews, bookmarks & history",
     accent: "#0ea5e9",
   },
+  music: {
+    badge: "Media Player • Music",
+    title: "SayantanOS Music",
+    subtitle: "Curated Bengali, Hindi, English & Focus playlists via YouTube IFrame API + local audio",
+    accent: "#ec4899",
+  },
+  video: {
+    badge: "Media Player • Videos",
+    title: "SayantanOS Videos",
+    subtitle: "Local .mp4/.webm drag-and-drop video player with custom controls & YouTube support",
+    accent: "#6366f1",
+  },
   contact: {
     badge: "Mail & Social",
     title: "Contact Sayantan Pachal",
@@ -1268,6 +1310,7 @@ export function getStaticRouteSlugs(): string[][] {
     ["resume"],
     ["explorer"],
     ["documents"],
+    ["videos"],
     ...OS_APPS.map((app) => [app.id]),
     ...PROJECTS.map((project) => ["projects", project.slug]),
     ...DOCUMENTS.map((doc) => ["documents", doc.id]),

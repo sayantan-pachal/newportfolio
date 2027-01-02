@@ -36,6 +36,8 @@ export interface BrowserTab {
   id: string;
   url: string;
   title: string;
+  iconUrl?: string;
+  siteName?: string;
   backStack: string[];
   forwardStack: string[];
   reloadNonce: number;
@@ -162,6 +164,11 @@ export interface WindowManagerContextValue extends WindowManagerState {
   setActiveBrowserTab: (tabId: string) => void;
   toggleBookmark: (url: string, title?: string) => void;
   setTabEmbedOverride: (tabId: string, override: boolean) => void;
+  updateBrowserTabTitle: (tabId: string, title: string) => void;
+  updateBrowserTabMeta: (
+    tabId: string,
+    patch: { title?: string; iconUrl?: string; siteName?: string }
+  ) => void;
   clearBrowserHistory: () => void;
 }
 
@@ -209,7 +216,9 @@ export function getDefaultIconPositions(): DesktopIconPositions {
     terminal: { col: 0, row: 4 },
     contact: { col: 1, row: 0 },
     browser: { col: 1, row: 1 },
-    settings: { col: 1, row: 2 },
+    music: { col: 1, row: 2 },
+    video: { col: 1, row: 3 },
+    settings: { col: 1, row: 4 },
   };
 }
 
@@ -437,6 +446,11 @@ function parsePath(path: string): {
     return { appId: "projects", subPath: "home" };
   }
 
+  // /videos aliases cleanly to the Videos player app (id: "video")
+  if (first === "videos") {
+    return { appId: "video", subPath: parts.slice(1).join("/") };
+  }
+
   // /documents (without docId) opens File Explorer at This PC > Documents
   if (first === "documents" && !parts[1]) {
     return { appId: "projects", subPath: "documents" };
@@ -483,6 +497,28 @@ function titleForBrowserUrl(url: string, fallback?: string): string {
     return q ? `Search: ${q}` : "Search";
   }
   if (url === "/llms.txt") return "llms.txt";
+  const lower = url.toLowerCase().replace(/\/+$/, "");
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "github.com") {
+      const segs = u.pathname.split("/").filter(Boolean);
+      if (segs.length === 1) return `GitHub — ${segs[0]}`;
+      if (segs.length >= 2) return `${segs[0]}/${segs[1]}`;
+      return "GitHub";
+    }
+    if (host === "linkedin.com") return "LinkedIn";
+    if (host === "credly.com") return "Credly";
+    if (host === "youtube.com" || host === "youtu.be") return "YouTube";
+    if (host === "x.com" || host === "twitter.com") return "X";
+    if (host === "instagram.com") return "Instagram";
+    if (host === "facebook.com") return "Facebook";
+    if (host === "discord.com" || host === "discord.gg") return "Discord";
+    if (lower.includes("ncporpolartwin")) return "Polar Twin";
+    if (lower.includes("smartkrishi")) return "SmartKrishi";
+  } catch {
+    // Fall back cleanly
+  }
   return extractDomain(url);
 }
 
@@ -523,6 +559,11 @@ function sanitizeBrowserState(raw: unknown): {
             typeof t.title === "string" && t.title.trim()
               ? t.title
               : titleForBrowserUrl(t.url),
+          iconUrl:
+            typeof t.iconUrl === "string" && /^https?:\/\//i.test(t.iconUrl)
+              ? t.iconUrl
+              : undefined,
+          siteName: typeof t.siteName === "string" ? t.siteName : undefined,
           backStack: Array.isArray(t.backStack)
             ? t.backStack.filter((x): x is string => typeof x === "string").slice(-20)
             : [],
@@ -606,6 +647,7 @@ function buildUrlForState(state: WindowManagerState): string {
   if (!id) return "/";
 
   if (id === "browser") return "/browser";
+  if (id === "video") return "/videos";
 
   if (id === "reader") {
     if (state.activeReaderTabId === "home") return "/reader";
@@ -768,6 +810,12 @@ type Action =
   | { type: "SET_ACTIVE_BROWSER_TAB"; tabId: string }
   | { type: "TOGGLE_BOOKMARK"; url: string; title?: string }
   | { type: "SET_TAB_EMBED_OVERRIDE"; tabId: string; override: boolean }
+  | { type: "UPDATE_BROWSER_TAB_TITLE"; tabId: string; title: string }
+  | {
+      type: "UPDATE_BROWSER_TAB_META";
+      tabId: string;
+      patch: { title?: string; iconUrl?: string; siteName?: string };
+    }
   | { type: "CLEAR_BROWSER_HISTORY" };
 
 function reducer(state: WindowManagerState, action: Action): WindowManagerState {
@@ -1619,6 +1667,51 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ),
       };
 
+    case "UPDATE_BROWSER_TAB_TITLE": {
+      const cleaned = action.title.trim().slice(0, 120);
+      if (!cleaned) return state;
+      return {
+        ...state,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId && t.title !== cleaned ? { ...t, title: cleaned } : t
+        ),
+      };
+    }
+
+    case "UPDATE_BROWSER_TAB_META": {
+      const target = state.browserTabs.find((t) => t.id === action.tabId);
+      if (!target) return state;
+      const nextTitle = action.patch.title?.trim()
+        ? action.patch.title.trim().slice(0, 120)
+        : target.title;
+      const nextIconUrl =
+        action.patch.iconUrl && /^https?:\/\//i.test(action.patch.iconUrl)
+          ? action.patch.iconUrl
+          : target.iconUrl;
+      const nextSiteName = action.patch.siteName?.trim()
+        ? action.patch.siteName.trim().slice(0, 80)
+        : target.siteName;
+
+      return {
+        ...state,
+        browserTabs: state.browserTabs.map((t) =>
+          t.id === action.tabId
+            ? {
+                ...t,
+                title: nextTitle,
+                iconUrl: nextIconUrl,
+                siteName: nextSiteName,
+              }
+            : t
+        ),
+        browserHistory: action.patch.title?.trim()
+          ? state.browserHistory.map((h) =>
+              h.url === target.url ? { ...h, title: nextTitle } : h
+            )
+          : state.browserHistory,
+      };
+    }
+
     case "CLEAR_BROWSER_HISTORY":
       return { ...state, browserHistory: [] };
 
@@ -1822,6 +1915,8 @@ export function WindowManagerProvider({
             id: t.id,
             url: t.url,
             title: t.title,
+            iconUrl: t.iconUrl,
+            siteName: t.siteName,
             backStack: t.backStack,
             forwardStack: t.forwardStack,
             embedOverride: t.embedOverride,
@@ -2053,6 +2148,20 @@ export function WindowManagerProvider({
     dispatch({ type: "SET_TAB_EMBED_OVERRIDE", tabId, override });
   }, []);
 
+  const updateBrowserTabTitle = useCallback((tabId: string, title: string) => {
+    dispatch({ type: "UPDATE_BROWSER_TAB_TITLE", tabId, title });
+  }, []);
+
+  const updateBrowserTabMeta = useCallback(
+    (
+      tabId: string,
+      patch: { title?: string; iconUrl?: string; siteName?: string }
+    ) => {
+      dispatch({ type: "UPDATE_BROWSER_TAB_META", tabId, patch });
+    },
+    []
+  );
+
   const clearBrowserHistory = useCallback(() => {
     dispatch({ type: "CLEAR_BROWSER_HISTORY" });
   }, []);
@@ -2100,6 +2209,8 @@ export function WindowManagerProvider({
       setActiveBrowserTab,
       toggleBookmark,
       setTabEmbedOverride,
+      updateBrowserTabTitle,
+      updateBrowserTabMeta,
       clearBrowserHistory,
     }),
     [
@@ -2141,6 +2252,8 @@ export function WindowManagerProvider({
       setActiveBrowserTab,
       toggleBookmark,
       setTabEmbedOverride,
+      updateBrowserTabTitle,
+      updateBrowserTabMeta,
       clearBrowserHistory,
     ]
   );

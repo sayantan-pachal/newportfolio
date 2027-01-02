@@ -13,6 +13,8 @@ export function TaskView({ onClose }: TaskViewProps) {
   const {
     windows,
     activeAppId,
+    browserTabs,
+    activeBrowserTabId,
     focusApp,
     closeApp,
     goHome,
@@ -97,6 +99,14 @@ export function TaskView({ onClose }: TaskViewProps) {
             {openApps.map((app) => {
               const win = windows[app.id];
               const isFocused = activeAppId === app.id && !win.isMinimized;
+              const activeBrowserTab =
+                app.id === "browser"
+                  ? browserTabs.find((t) => t.id === activeBrowserTabId) ??
+                    browserTabs[0]
+                  : null;
+              const displayTitle = activeBrowserTab
+                ? `${activeBrowserTab.title} — SayantanOS Browser`
+                : app.name;
               return (
                 <div
                   key={app.id}
@@ -124,7 +134,7 @@ export function TaskView({ onClose }: TaskViewProps) {
                     <div className="flex min-w-0 items-center gap-2">
                       <AppIcon id={app.id} className="h-4 w-4 shrink-0" />
                       <span className="truncate text-[12px] font-medium text-[var(--os-text-primary)]">
-                        {app.name}
+                        {displayTitle}
                       </span>
                     </div>
                     <button

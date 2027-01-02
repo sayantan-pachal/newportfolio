@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import {
@@ -7,6 +9,29 @@ import {
   PORTFOLIO_PROFILE,
 } from "@/lib/portfolioData";
 
+export const runtime = "nodejs";
+
+let cachedLogoDataUri: string | null = null;
+
+function getBrandLogoDataUri(): string | null {
+  if (cachedLogoDataUri !== null) return cachedLogoDataUri;
+  try {
+    const filePath = path.join(
+      process.cwd(),
+      "public",
+      "images",
+      "brand",
+      "logo.png"
+    );
+    const bytes = fs.readFileSync(filePath);
+    cachedLogoDataUri = `data:image/png;base64,${bytes.toString("base64")}`;
+    return cachedLogoDataUri;
+  } catch {
+    cachedLogoDataUri = "";
+    return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const docParam = sp.get("doc");
@@ -14,6 +39,7 @@ export async function GET(request: NextRequest) {
   const appParam = sp.get("app")?.toLowerCase() ?? "home";
 
   let card = OG_CARDS[appParam] ?? OG_CARDS.home;
+  const brandLogoUri = getBrandLogoDataUri();
 
   if (docParam) {
     const doc = getDocumentById(docParam);
@@ -54,25 +80,44 @@ export async function GET(request: NextRequest) {
           border: "2px solid rgba(96, 205, 255, 0.25)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-          <div
-            style={{
-              width: "14px",
-              height: "14px",
-              borderRadius: "9999px",
-              background: card.accent,
-            }}
-          />
-          <div
-            style={{
-              fontSize: "24px",
-              color: card.accent,
-              fontWeight: 600,
-              letterSpacing: "0.02em",
-            }}
-          >
-            {card.badge}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <div
+              style={{
+                width: "14px",
+                height: "14px",
+                borderRadius: "9999px",
+                background: card.accent,
+              }}
+            />
+            <div
+              style={{
+                fontSize: "24px",
+                color: card.accent,
+                fontWeight: 600,
+                letterSpacing: "0.02em",
+              }}
+            >
+              {card.badge}
+            </div>
           </div>
+
+          {brandLogoUri ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={brandLogoUri}
+              alt=""
+              width={64}
+              height={54}
+              style={{ objectFit: "contain" }}
+            />
+          ) : null}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>

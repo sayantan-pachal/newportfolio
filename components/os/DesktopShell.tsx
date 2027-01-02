@@ -489,12 +489,21 @@ export function DesktopShell() {
           })}
         </div>
 
-        {/* Subtle bottom-right watermark */}
-        <div className="win11-icon-label pointer-events-none absolute bottom-3 right-4 z-[2] text-right text-[11px] leading-snug opacity-55">
-          <p>{PORTFOLIO_PROFILE.name}</p>
-          <p className="text-[10px] opacity-75">
-            {PORTFOLIO_PROFILE.osName} {PORTFOLIO_PROFILE.osBuild}
-          </p>
+        {/* Subtle bottom-right watermark with real brand logo */}
+        <div className="win11-icon-label pointer-events-none absolute bottom-3 right-4 z-[2] flex items-center gap-2 text-right text-[11px] leading-snug opacity-65">
+          <div>
+            <p>{PORTFOLIO_PROFILE.name}</p>
+            <p className="text-[10px] opacity-80">
+              {PORTFOLIO_PROFILE.osName} {PORTFOLIO_PROFILE.osBuild}
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/brand/logo.svg"
+            alt=""
+            aria-hidden="true"
+            className="h-5 w-6 object-contain drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
+          />
         </div>
 
         {/* Floating App Windows */}

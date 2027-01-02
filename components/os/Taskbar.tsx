@@ -34,6 +34,8 @@ export function Taskbar() {
     isQuickSettingsOpen,
     taskbarOrder,
     readerTabs,
+    browserTabs,
+    activeBrowserTabId,
     openApp,
     focusApp,
     minimizeApp,
@@ -406,6 +408,14 @@ export function Taskbar() {
               if (!app) return null;
               const win = windows[appId];
               const isActive = activeAppId === appId && !win.isMinimized;
+              const activeBrowserTab =
+                appId === "browser" && win.isOpen
+                  ? browserTabs.find((t) => t.id === activeBrowserTabId) ??
+                    browserTabs[0]
+                  : null;
+              const tooltipLabel = activeBrowserTab
+                ? `${activeBrowserTab.title} — SayantanOS Browser`
+                : app.name;
               const isDraggingThis =
                 dragState?.id === appId && dragState.moved;
               const shiftX = isDraggingThis
@@ -429,8 +439,8 @@ export function Taskbar() {
                       isDraggingThis ? " scale(1.08)" : ""
                     }`,
                   }}
-                  title={app.name}
-                  aria-label={app.name}
+                  title={tooltipLabel}
+                  aria-label={tooltipLabel}
                   className={`relative flex h-10 w-10 shrink-0 touch-none select-none items-center justify-center rounded-[6px] border ${
                     isDraggingThis
                       ? "z-20 cursor-grabbing border-white/[0.15] bg-white/[0.16] opacity-90 shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
