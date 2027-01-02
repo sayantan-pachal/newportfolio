@@ -70,6 +70,8 @@ const NAV_TABS: Array<{ id: AboutTab; label: string; icon: ReactNode }> = [
   },
 ];
 
+const DIVIDER = "border-black/[0.08] dark:border-white/[0.08]";
+
 export function AboutApp() {
   const { openApp, openDocument } = useWindowManager();
   const [activeTab, setActiveTab] = useState<AboutTab>("overview");
@@ -95,36 +97,53 @@ export function AboutApp() {
       value: `${PORTFOLIO_PROFILE.osName} ${PORTFOLIO_PROFILE.osBuild}`,
     },
     { label: "Location", value: PORTFOLIO_PROFILE.location },
-    { label: "Availability", value: PORTFOLIO_PROFILE.availability },
+    { label: "Availability", value: "Open to internships" },
     { label: "Email", value: PORTFOLIO_PROFILE.email, copyKey: "email" },
     { label: "Website", value: PORTFOLIO_PROFILE.url, copyKey: "website" },
   ];
 
-  const stats = [
-    { label: "Projects", value: PROJECTS.length },
-    { label: "Certifications", value: CERTIFICATIONS.length },
-    { label: "Credly Badges", value: BADGES.length },
-    { label: "Documents", value: DOCUMENTS.length },
+  const stats: Array<{ label: string; value: number; onClick: () => void }> = [
+    {
+      label: "Projects",
+      value: PROJECTS.length,
+      onClick: () => openApp("projects", "home"),
+    },
+    {
+      label: "Certifications",
+      value: CERTIFICATIONS.length,
+      onClick: () => setActiveTab("certifications"),
+    },
+    {
+      label: "Badges",
+      value: BADGES.length,
+      onClick: () => setActiveTab("badges"),
+    },
+    {
+      label: "Documents",
+      value: DOCUMENTS.length,
+      onClick: () => openApp("reader"),
+    },
+  ];
+
+  const skillRows: Array<{ category: string; items: readonly string[] }> = [
+    { category: "Languages", items: PORTFOLIO_PROFILE.skills.languages },
+    { category: "Web & frameworks", items: PORTFOLIO_PROFILE.skills.frameworks },
+    {
+      category: "Databases, cloud & tools",
+      items: PORTFOLIO_PROFILE.skills.databasesAndCloud,
+    },
   ];
 
   return (
     <div className="flex h-full flex-col bg-transparent text-[var(--os-text-primary)] md:flex-row">
-      {/* Left Navigation Rail */}
-      <aside className="flex w-full shrink-0 flex-col gap-3 border-b border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] px-3 py-3 md:w-[224px] md:border-b-0 md:border-r md:px-3.5 md:py-4">
-        <div className="flex items-center gap-3 px-1.5">
-          <UserAvatar size={36} />
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-[var(--os-text-primary)]">
-              {PORTFOLIO_PROFILE.name}
-            </p>
-            <p className="truncate text-[11px] text-[var(--os-text-muted)]">
-              B.Tech CSE · BPPIMT
-            </p>
-          </div>
-        </div>
+      {/* Clean Navigation-First Left Rail (no duplicated photo/name alongside Overview hero) */}
+      <aside className="flex w-full shrink-0 flex-col gap-2 border-b border-[var(--os-border-subtle)] bg-[var(--os-surface-sidebar)] px-3 py-3 md:w-[216px] md:border-b-0 md:border-r md:px-3 md:py-4">
+        <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
+          About
+        </p>
 
         <nav
-          className="flex gap-1 overflow-x-auto pb-0.5 md:flex-col md:overflow-visible md:pb-0"
+          className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin] md:flex-col md:overflow-visible md:pb-0"
           aria-label="About sections"
         >
           {NAV_TABS.map((tab) => {
@@ -134,7 +153,7 @@ export function AboutApp() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-[6px] px-3 text-left text-[12.5px] transition-colors ${
+                className={`relative flex h-9 shrink-0 items-center gap-2.5 rounded-[6px] px-3 text-left text-[12.5px] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--os-accent-ring)] ${
                   active
                     ? "bg-[var(--settings-nav-active)] font-medium text-[var(--os-text-primary)]"
                     : "text-[var(--os-text-secondary)] hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
@@ -146,7 +165,7 @@ export function AboutApp() {
                     aria-hidden="true"
                   />
                 )}
-                <span className={active ? "text-[var(--os-accent-ring)]" : "opacity-80"}>
+                <span className={active ? "text-[var(--os-accent-ring)]" : "opacity-75"}>
                   {tab.icon}
                 </span>
                 <span className="whitespace-nowrap">{tab.label}</span>
@@ -154,39 +173,46 @@ export function AboutApp() {
             );
           })}
         </nav>
+
+        <div className="mt-auto hidden px-3 pt-4 text-[11px] text-[var(--os-text-muted)] md:block">
+          B.Tech CSE · BPPIMT
+        </div>
       </aside>
 
-      {/* Main Content Pane */}
-      <div className="min-w-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-        <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      {/* Main Content Pane — Flat Mica Canvas, Zero Box-Inside-Box Nesting */}
+      <div className="min-w-0 flex-1 overflow-y-auto px-5 py-6 [scrollbar-width:thin] sm:px-8 sm:py-7">
+        <div className="mx-auto flex max-w-4xl flex-col gap-6">
           {activeTab === "overview" && (
             <>
-              {/* Sleek WinUI 3 Header Card */}
-              <div className="settings-card flex flex-col gap-4 rounded-[10px] p-5 sm:flex-row sm:items-center sm:justify-between">
+              {/* Flat Profile Hero directly on Mica canvas with single bottom hairline */}
+              <header
+                className={`flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center sm:justify-between ${DIVIDER}`}
+              >
                 <div className="flex items-center gap-4">
-                  <UserAvatar size={64} />
+                  <UserAvatar size={68} />
                   <div className="min-w-0">
-                    <h1 className="text-[22px] font-semibold leading-tight text-[var(--os-text-primary)]">
+                    <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-[var(--os-text-primary)]">
                       {PORTFOLIO_PROFILE.name}
                     </h1>
-                    <p className="mt-0.5 text-[12.5px] text-[var(--os-text-secondary)]">
-                      {PORTFOLIO_PROFILE.role}
+                    <p className="mt-0.5 text-[13px] text-[var(--os-text-secondary)]">
+                      B.Tech CSE · Full-Stack Developer
                     </p>
-                    <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] text-[var(--os-text-muted)]">
+                    <p className="mt-1.5 inline-flex items-center gap-2 text-[12px] text-[var(--os-text-muted)]">
                       <span
-                        className="inline-block h-2 w-2 rounded-full bg-[#4ade80]"
+                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#4ade80]"
                         aria-hidden="true"
                       />
-                      <span>{PORTFOLIO_PROFILE.availability}</span>
+                      <span>Open to internships</span>
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                {/* High-contrast, balanced top-level CTAs */}
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => openDocument(RESUME_DOC_ID)}
-                    className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-2 text-[12px] font-semibold text-[var(--os-text-primary)] transition-colors hover:bg-[var(--settings-card-hover)]"
+                    className="inline-flex items-center gap-2 rounded-[6px] bg-[#111827] px-4 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1f2937] dark:bg-[#f8fafc] dark:text-[#0f172a] dark:hover:bg-white"
                   >
                     <PdfFileIcon className="h-4 w-3.5 shrink-0" />
                     <span>View Resume</span>
@@ -194,56 +220,67 @@ export function AboutApp() {
                   <button
                     type="button"
                     onClick={() => openApp("projects", "home")}
-                    className="fluent-btn-primary rounded-[6px] px-3.5 py-2 text-[12px] font-semibold"
+                    className="fluent-btn-primary inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 text-[12.5px] font-semibold"
                   >
-                    Explore Projects
+                    <span>Explore Projects</span>
+                    <span aria-hidden="true">→</span>
                   </button>
                 </div>
-              </div>
+              </header>
 
-              {/* At-a-glance Stats Row (computed strictly from portfolioData lengths) */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {stats.map((stat) => (
-                  <div
+              {/* Clickable Borderless Horizontal Summary Strip */}
+              <div
+                className={`grid grid-cols-2 gap-y-4 border-b pb-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x ${DIVIDER} divide-black/[0.08] dark:divide-white/[0.08]`}
+              >
+                {stats.map((stat, idx) => (
+                  <button
                     key={stat.label}
-                    className="settings-card rounded-[8px] px-4 py-3"
+                    type="button"
+                    onClick={stat.onClick}
+                    className={`group flex flex-col items-start text-left transition-colors ${
+                      idx === 0 ? "sm:pr-5" : "sm:px-5"
+                    }`}
                   >
-                    <p className="text-[20px] font-semibold leading-tight text-[var(--os-text-primary)]">
+                    <span className="font-sans text-[22px] font-semibold leading-none tabular-nums text-[var(--os-text-primary)] group-hover:text-[var(--os-accent-ring)]">
                       {stat.value}
-                    </p>
-                    <p className="mt-0.5 text-[11.5px] text-[var(--os-text-muted)]">
-                      {stat.label}
-                    </p>
-                  </div>
+                    </span>
+                    <span className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-[var(--os-text-muted)] group-hover:text-[var(--os-text-primary)] group-hover:underline">
+                      <span>{stat.label}</span>
+                      <span
+                        aria-hidden="true"
+                        className="opacity-0 transition-opacity group-hover:opacity-100"
+                      >
+                        →
+                      </span>
+                    </span>
+                  </button>
                 ))}
               </div>
 
-              {/* About Section */}
-              <section className="settings-card rounded-[10px] p-5">
+              {/* Unboxed About Narrative */}
+              <section className={`border-b pb-6 ${DIVIDER}`}>
                 <h2 className="mb-3 text-[15px] font-semibold text-[var(--os-text-primary)]">
                   About
                 </h2>
-                <div className="max-w-[68ch] space-y-2.5 text-[13px] leading-[1.65] text-[var(--os-text-secondary)]">
+                <div className="max-w-[68ch] space-y-2.5 text-[13.5px] leading-[1.65] text-[var(--os-text-secondary)]">
                   {PORTFOLIO_PROFILE.aboutParagraphs.map((paragraph) => (
                     <p key={paragraph.slice(0, 24)}>{paragraph}</p>
                   ))}
                 </div>
               </section>
 
-              {/* System Specifications Card */}
-              <section className="settings-card overflow-hidden rounded-[10px]">
-                <div className="border-b border-[var(--settings-border)] px-5 py-3.5">
-                  <h2 className="text-[15px] font-semibold text-[var(--os-text-primary)]">
-                    System specifications
-                  </h2>
-                </div>
-                <dl className="divide-y divide-[var(--settings-border)]">
+              {/* Flat Hairline-Divided Device Specifications */}
+              <section>
+                <h2 className="mb-2 text-[15px] font-semibold text-[var(--os-text-primary)]">
+                  Device specifications
+                </h2>
+                <dl className="divide-y divide-black/[0.07] dark:divide-white/[0.07]">
                   {specs.map((item) => (
                     <div
                       key={item.label}
-                      className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-[12.5px]"
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13px]"
                     >
-                      <dt className="w-32 shrink-0 text-[var(--os-text-muted)]">
+                      <dt className="w-36 shrink-0 text-[var(--os-text-muted)]">
                         {item.label}
                       </dt>
                       <dd className="flex min-w-0 flex-1 items-center justify-between gap-3 font-medium text-[var(--os-text-primary)]">
@@ -253,28 +290,18 @@ export function AboutApp() {
                             type="button"
                             onClick={() => handleCopy(item.copyKey!, item.value)}
                             aria-label={`Copy ${item.label}`}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-[var(--settings-border)] bg-[var(--settings-card)] px-2 py-1 text-[11px] font-medium text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-card-hover)] hover:text-[var(--os-text-primary)]"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-[5px] px-2 py-1 text-[11.5px] font-medium text-[var(--os-text-secondary)] transition-colors hover:bg-black/[0.06] hover:text-[var(--os-text-primary)] dark:hover:bg-white/[0.08]"
                           >
                             {copiedKey === item.copyKey ? (
                               <>
-                                <svg
-                                  viewBox="0 0 16 16"
-                                  className="h-3 w-3 fill-none stroke-[#4ade80]"
-                                  strokeWidth="2"
-                                  aria-hidden="true"
-                                >
+                                <svg viewBox="0 0 16 16" className="h-3 w-3 fill-none stroke-[#4ade80]" strokeWidth="2" aria-hidden="true">
                                   <polyline points="3 8.5 6.5 12 13 4.5" />
                                 </svg>
                                 <span>Copied</span>
                               </>
                             ) : (
                               <>
-                                <svg
-                                  viewBox="0 0 16 16"
-                                  className="h-3 w-3 fill-none stroke-current"
-                                  strokeWidth="1.4"
-                                  aria-hidden="true"
-                                >
+                                <svg viewBox="0 0 16 16" className="h-3 w-3 fill-none stroke-current" strokeWidth="1.4" aria-hidden="true">
                                   <rect x="5" y="5" width="8" height="8" rx="1.2" />
                                   <path d="M3 10.5V4a1 1 0 0 1 1-1h6.5" />
                                 </svg>
@@ -293,20 +320,22 @@ export function AboutApp() {
 
           {activeTab === "education" && (
             <>
-              <h1 className="text-[24px] font-semibold tracking-tight">
-                Education
-              </h1>
-              <div className="space-y-3">
+              <header className={`border-b pb-3 ${DIVIDER}`}>
+                <h1 className="text-[24px] font-semibold tracking-tight">
+                  Education
+                </h1>
+              </header>
+              <div className="divide-y divide-black/[0.07] dark:divide-white/[0.07]">
                 {EDUCATION.map((edu) => (
                   <div
                     key={edu.id}
-                    className="settings-card flex flex-col justify-between gap-2 rounded-[10px] p-5 sm:flex-row sm:items-start"
+                    className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-start"
                   >
                     <div>
-                      <h2 className="text-[14.5px] font-semibold text-[var(--os-text-primary)]">
+                      <h2 className="text-[15px] font-semibold text-[var(--os-text-primary)]">
                         {edu.institution}
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-[var(--os-text-secondary)]">
+                      <p className="mt-0.5 text-[13px] text-[var(--os-text-secondary)]">
                         {edu.degree} — {edu.branch}
                       </p>
                       {edu.details.length > 0 && (
@@ -315,7 +344,7 @@ export function AboutApp() {
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-[5px] border border-[var(--settings-border)] bg-[var(--settings-nav-hover)] px-2.5 py-1 font-mono text-[11px] text-[var(--os-text-secondary)]">
+                    <span className="shrink-0 rounded-[5px] bg-black/[0.05] px-2.5 py-1 font-sans text-[11.5px] font-medium tabular-nums text-[var(--os-text-secondary)] dark:bg-white/[0.07]">
                       {edu.year}
                     </span>
                   </div>
@@ -326,25 +355,25 @@ export function AboutApp() {
 
           {activeTab === "certifications" && (
             <>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <header className={`flex flex-wrap items-baseline justify-between gap-2 border-b pb-3 ${DIVIDER}`}>
                 <h1 className="text-[24px] font-semibold tracking-tight">
                   Certifications
                 </h1>
                 <span className="text-[12px] text-[var(--os-text-muted)]">
-                  {CERTIFICATIONS.length} verified certificates
+                  {CERTIFICATIONS.length} verified
                 </span>
-              </div>
-              <div className="settings-card divide-y divide-[var(--settings-border)] overflow-hidden rounded-[10px]">
+              </header>
+              <div className="divide-y divide-black/[0.07] dark:divide-white/[0.07]">
                 {CERTIFICATIONS.map((cert) => (
                   <div
                     key={cert.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                    className="flex flex-wrap items-center justify-between gap-3 py-3.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[var(--os-text-primary)]">
+                      <p className="text-[13.5px] font-semibold text-[var(--os-text-primary)]">
                         {cert.name}
                       </p>
-                      <p className="mt-0.5 text-[11.5px] text-[var(--os-text-muted)]">
+                      <p className="mt-0.5 text-[12px] text-[var(--os-text-muted)]">
                         {cert.issuerDetail} · {cert.date}
                         {cert.credentialId ? ` · ID: ${cert.credentialId}` : ""}
                       </p>
@@ -354,7 +383,7 @@ export function AboutApp() {
                         <button
                           type="button"
                           onClick={() => openDocument(cert.documentId!)}
-                          className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--os-text-primary)] transition-colors hover:bg-[var(--settings-card-hover)]"
+                          className="inline-flex items-center gap-1.5 rounded-[5px] bg-black/[0.06] px-3 py-1.5 text-[12px] font-medium text-[var(--os-text-primary)] transition-colors hover:bg-black/[0.11] dark:bg-white/[0.09] dark:hover:bg-white/[0.15]"
                         >
                           <PdfFileIcon className="h-3.5 w-3 shrink-0" />
                           <span>View PDF</span>
@@ -363,7 +392,7 @@ export function AboutApp() {
                       <SmartLink
                         href={cert.verifyUrl}
                         browserTitle={cert.name}
-                        className="rounded-[5px] border border-[var(--settings-border)] bg-transparent px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--settings-nav-hover)] hover:text-[var(--os-text-primary)]"
+                        className="rounded-[5px] px-2.5 py-1.5 text-[12px] font-medium text-[var(--os-accent-ring)] transition-colors hover:bg-[var(--os-accent-soft)] hover:underline"
                       >
                         Verify ↗
                       </SmartLink>
@@ -376,40 +405,40 @@ export function AboutApp() {
 
           {activeTab === "badges" && (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <header className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${DIVIDER}`}>
                 <h1 className="text-[24px] font-semibold tracking-tight">
                   Badges & Awards
                 </h1>
                 <SmartLink
                   href={PORTFOLIO_PROFILE.credlyUrl}
                   browserTitle="Credly Profile"
-                  className="text-[12px] font-medium text-[var(--os-accent-ring)] hover:underline"
+                  className="text-[12.5px] font-medium text-[var(--os-accent-ring)] hover:underline"
                 >
                   Credly Profile ↗
                 </SmartLink>
-              </div>
+              </header>
 
-              <section>
-                <h2 className="mb-2.5 text-[14px] font-semibold text-[var(--os-text-primary)]">
-                  Digital badges ({BADGES.length})
+              <section className={`border-b pb-5 ${DIVIDER}`}>
+                <h2 className="mb-2 text-[14px] font-semibold text-[var(--os-text-primary)]">
+                  Credly badges ({BADGES.length})
                 </h2>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
                   {BADGES.map((badge) => (
                     <SmartLink
                       key={badge.id}
                       href={badge.verifyUrl}
                       browserTitle={badge.name}
-                      className="settings-card settings-card-interactive flex items-center justify-between gap-3 rounded-[8px] px-4 py-3 text-[12.5px]"
+                      className="group flex items-center justify-between gap-3 rounded-[6px] px-2.5 py-2.5 text-[13px] transition-colors hover:bg-black/[0.045] dark:hover:bg-white/[0.06]"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-[var(--os-text-primary)]">
+                        <p className="truncate font-medium text-[var(--os-text-primary)]">
                           {badge.name}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-[var(--os-text-muted)]">
+                        <p className="mt-0.5 text-[11.5px] text-[var(--os-text-muted)]">
                           {badge.issuer} · {badge.date}
                         </p>
                       </div>
-                      <span className="shrink-0 text-[12px] text-[var(--os-accent-ring)]">
+                      <span className="shrink-0 text-[12px] text-[var(--os-accent-ring)] opacity-75 transition-opacity group-hover:opacity-100">
                         ↗
                       </span>
                     </SmartLink>
@@ -417,29 +446,28 @@ export function AboutApp() {
                 </div>
               </section>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <section className="settings-card rounded-[10px] p-4">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <section>
                   <h2 className="mb-2 text-[14px] font-semibold text-[var(--os-text-primary)]">
                     Achievements
                   </h2>
-                  {ACHIEVEMENTS.map((ach) => (
-                    <p
-                      key={ach.id}
-                      className="text-[12.5px] leading-relaxed text-[var(--os-text-secondary)]"
-                    >
-                      <strong className="text-[var(--os-text-primary)]">
-                        {ach.name}
-                      </strong>{" "}
-                      — {ach.award} ({ach.year})
-                    </p>
-                  ))}
+                  <div className="space-y-2 text-[13px] leading-relaxed text-[var(--os-text-secondary)]">
+                    {ACHIEVEMENTS.map((ach) => (
+                      <p key={ach.id}>
+                        <strong className="font-semibold text-[var(--os-text-primary)]">
+                          {ach.name}
+                        </strong>{" "}
+                        — {ach.award} ({ach.year})
+                      </p>
+                    ))}
+                  </div>
                 </section>
 
-                <section className="settings-card rounded-[10px] p-4">
+                <section>
                   <h2 className="mb-2 text-[14px] font-semibold text-[var(--os-text-primary)]">
-                    Hobbies & interests
+                    Interests
                   </h2>
-                  <ul className="space-y-1 text-[12.5px] text-[var(--os-text-secondary)]">
+                  <ul className="space-y-1.5 text-[13px] text-[var(--os-text-secondary)]">
                     {PORTFOLIO_PROFILE.hobbies.map((hobby) => (
                       <li key={hobby}>• {hobby}</li>
                     ))}
@@ -451,57 +479,34 @@ export function AboutApp() {
 
           {activeTab === "skills" && (
             <>
-              <h1 className="text-[24px] font-semibold tracking-tight">
-                Skills
-              </h1>
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-                <section className="settings-card rounded-[10px] p-5">
-                  <h2 className="mb-3 text-[14px] font-semibold text-[var(--os-text-primary)]">
-                    Languages
-                  </h2>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PORTFOLIO_PROFILE.skills.languages.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-[5px] border border-[var(--settings-border)] bg-[var(--settings-nav-hover)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--os-text-primary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </section>
+              <header className={`border-b pb-3 ${DIVIDER}`}>
+                <h1 className="text-[24px] font-semibold tracking-tight">
+                  Skills
+                </h1>
+              </header>
 
-                <section className="settings-card rounded-[10px] p-5">
-                  <h2 className="mb-3 text-[14px] font-semibold text-[var(--os-text-primary)]">
-                    Web & frameworks
-                  </h2>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PORTFOLIO_PROFILE.skills.frameworks.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-[5px] border border-[var(--settings-border)] bg-[var(--settings-nav-hover)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--os-text-primary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="settings-card rounded-[10px] p-5">
-                  <h2 className="mb-3 text-[14px] font-semibold text-[var(--os-text-primary)]">
-                    Databases, cloud & tools
-                  </h2>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PORTFOLIO_PROFILE.skills.databasesAndCloud.map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-[5px] border border-[var(--settings-border)] bg-[var(--settings-nav-hover)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--os-text-primary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </section>
+              {/* Flat Editorial Rows — ZERO outer card borders and ZERO chip borders */}
+              <div className="divide-y divide-black/[0.07] dark:divide-white/[0.07]">
+                {skillRows.map((row) => (
+                  <section
+                    key={row.category}
+                    className="grid grid-cols-1 gap-3 py-5 md:grid-cols-[210px_minmax(0,1fr)] md:items-start md:gap-6"
+                  >
+                    <h2 className="text-[14px] font-semibold text-[var(--os-text-primary)] md:pt-1">
+                      {row.category}
+                    </h2>
+                    <div className="flex flex-wrap gap-2">
+                      {row.items.map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-[5px] border-0 bg-black/[0.05] px-3 py-1.5 text-[13px] font-medium text-[#1f2937] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.06] dark:text-[#e5e7eb] dark:hover:bg-white/[0.11]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </section>
+                ))}
               </div>
             </>
           )}

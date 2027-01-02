@@ -127,6 +127,14 @@ function loadYouTubeApi(): Promise<YTNamespace> {
   return ytApiPromise;
 }
 
+const CATEGORY_GLOW: Record<string, string> = {
+  Bengali: "rgba(255, 78, 69, 0.22)",
+  Hindi: "rgba(249, 115, 22, 0.20)",
+  English: "rgba(236, 72, 153, 0.20)",
+  Focus: "rgba(99, 102, 241, 0.22)",
+  Local: "rgba(16, 185, 129, 0.20)",
+};
+
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "0:00";
   const total = Math.round(sec);
@@ -954,25 +962,26 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             ))}
           </div>
 
-          <div className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-            {/* Subtle ambient album-art glow across top hero area */}
-            {currentTrack?.artworkUrl && (
-              <div
-                aria-hidden="true"
-                style={{
-                  backgroundImage: `url(${currentTrack.artworkUrl})`,
-                }}
-                className="pointer-events-none absolute inset-x-0 top-0 h-56 scale-110 bg-cover bg-center opacity-[0.15] blur-3xl dark:opacity-[0.24]"
-              />
-            )}
+          <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]">
+            {/* Subtle ambient wash clipped strictly inside overflow-x-hidden wrapper */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-transparent via-[#f6f6f8]/65 to-[#f6f6f8] dark:via-[#0f0f12]/65 dark:to-[#0f0f12]"
-            />
+              className="pointer-events-none absolute inset-x-0 top-0 h-56 overflow-hidden"
+            >
+              {currentTrack?.artworkUrl && (
+                <div
+                  style={{
+                    backgroundImage: `url(${currentTrack.artworkUrl})`,
+                  }}
+                  className="h-full w-full scale-110 bg-cover bg-center opacity-[0.14] blur-3xl dark:opacity-[0.20]"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#f6f6f8]/70 to-[#f6f6f8] dark:via-[#0f0f12]/70 dark:to-[#0f0f12]" />
+            </div>
 
-            <div className="relative z-10 mx-auto w-full max-w-[1360px] px-4 py-3.5 sm:px-5 sm:py-3.5">
+            <div className="relative z-10 w-full px-4 py-4 sm:px-5">
               {/* Top Bar: Compact View Heading + Sleek Search Pill with embedded submit */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-baseline gap-2.5">
                   <h1 className="text-[20px] font-bold tracking-tight sm:text-[22px]">
                     {viewTitle}
@@ -1091,43 +1100,65 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 </div>
               )}
 
-              {/* Compact Hero Now Playing Banner — zero empty gap, single YT.Player container smoothly switches Audio Focus <-> Show Video via CSS */}
+              {/* Full-Width Hero Now Playing Banner — ambient gradient fills 100% of card; YT.Player sits flush right in Audio Focus & full width in Show Video */}
               {currentTrack ? (
                 <div
-                  className={`mb-3.5 overflow-hidden rounded-[12px] border border-black/[0.08] bg-white/70 p-3 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-md transition-[background-color,border-color] dark:border-white/[0.08] dark:bg-white/[0.045] dark:shadow-[0_8px_24px_rgba(0,0,0,0.28)] ${
+                  className={`relative mb-4 w-full overflow-hidden rounded-[12px] border border-black/[0.08] bg-white/75 p-5 shadow-[0_6px_22px_rgba(0,0,0,0.08)] backdrop-blur-md transition-[background-color,border-color] dark:border-white/[0.09] dark:bg-[#17171c]/90 dark:shadow-[0_10px_28px_rgba(0,0,0,0.34)] ${
                     showVideo && currentTrack.sourceType === "youtube"
-                      ? "grid grid-cols-1 gap-2.5"
-                      : currentTrack.sourceType === "youtube"
-                        ? "grid max-w-[820px] grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_224px]"
-                        : "flex max-w-[680px] items-center gap-3.5"
+                      ? "flex flex-col gap-3"
+                      : "flex min-h-[156px] w-full flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
                   }`}
                 >
+                  {/* Full-width ambient playing gradient (artwork blur + dual category-tinted radial glows) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+                  >
+                    {currentTrack.artworkUrl && (
+                      <div
+                        style={{
+                          backgroundImage: `url(${currentTrack.artworkUrl})`,
+                        }}
+                        className="absolute inset-0 scale-125 bg-cover bg-center opacity-[0.14] blur-3xl dark:opacity-[0.22]"
+                      />
+                    )}
+                    <div
+                      style={{
+                        backgroundImage: `radial-gradient(55% 110% at 12% 50%, ${
+                          CATEGORY_GLOW[currentTrack.category] ??
+                          CATEGORY_GLOW.Bengali
+                        } 0%, transparent 72%), radial-gradient(50% 110% at 88% 50%, rgba(255, 78, 69, 0.14) 0%, transparent 72%)`,
+                      }}
+                      className="absolute inset-0 h-full w-full"
+                    />
+                  </div>
+
                   {!(showVideo && currentTrack.sourceType === "youtube") && (
-                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <div className="relative z-10 flex min-w-0 flex-1 items-center gap-5">
                       <TrackThumb
                         src={currentTrack.artworkUrl}
                         alt={currentTrack.title}
-                        className="h-[68px] w-[120px] shrink-0 rounded-[7px] shadow-[0_6px_18px_rgba(0,0,0,0.32)]"
+                        className="h-24 w-24 shrink-0 rounded-[8px] shadow-[0_10px_24px_rgba(0,0,0,0.38)]"
                       />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#71717a] dark:text-[#a1a1aa]">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2 text-[11.5px] font-medium text-[#52525b] dark:text-[#b4b4bc]">
                           <EqualizerBars playing={isPlaying} />
                           <span>
                             {isPlaying ? "Now playing" : "Paused"} ·{" "}
                             {currentTrack.category}
                           </span>
                         </div>
-                        <h2 className="mt-0.5 truncate text-[17px] font-bold tracking-tight">
+                        <h2 className="truncate text-[19px] font-bold leading-snug tracking-tight sm:text-[21px]">
                           {currentTrack.title}
                         </h2>
-                        <p className="truncate text-[12px] text-[#52525b] dark:text-[#a1a1aa]">
+                        <p className="truncate text-[13px] leading-snug text-[#52525b] dark:text-[#a1a1aa]">
                           {currentTrack.artist}
                         </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
                           <button
                             type="button"
                             onClick={handlePlayAll}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#111115] px-3.5 py-1 text-[11.5px] font-semibold text-white transition-transform hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-[#111115]"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#111115] px-4 py-1.5 text-[12px] font-semibold text-white transition-transform hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-[#111115]"
                           >
                             <svg viewBox="0 0 16 16" className="h-3 w-3 fill-current">
                               <path d="M4.5 2.8v10.4l8.5-5.2z" />
@@ -1137,7 +1168,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                           <button
                             type="button"
                             onClick={handleShufflePlay}
-                            className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3 py-1 text-[11.5px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.12] dark:bg-white/[0.07] dark:hover:bg-white/[0.14]"
+                            className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.14] dark:bg-white/[0.08] dark:hover:bg-white/[0.15]"
                           >
                             Shuffle
                           </button>
@@ -1145,7 +1176,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                             <button
                               type="button"
                               onClick={() => setShowVideo((v) => !v)}
-                              className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3 py-1 text-[11.5px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.12] dark:bg-white/[0.07] dark:hover:bg-white/[0.14]"
+                              className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.14] dark:bg-white/[0.08] dark:hover:bg-white/[0.15]"
                             >
                               Show Video
                             </button>
@@ -1156,21 +1187,27 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                   )}
 
                   {currentTrack.sourceType === "youtube" && (
-                    <div className="flex min-w-0 flex-col gap-2">
+                    <div
+                      className={
+                        showVideo
+                          ? "relative z-10 flex w-full min-w-0 flex-col gap-2.5"
+                          : "relative z-10 ml-auto flex shrink-0 flex-col sm:w-[268px]"
+                      }
+                    >
                       {showVideo && (
                         <div className="flex items-center justify-between gap-2 pb-0.5">
                           <div className="min-w-0">
-                            <p className="truncate text-[14px] font-semibold">
+                            <p className="truncate text-[15px] font-semibold leading-snug">
                               {currentTrack.title}
                             </p>
-                            <p className="truncate text-[11.5px] text-[#71717a] dark:text-[#a1a1aa]">
+                            <p className="truncate text-[12px] text-[#52525b] dark:text-[#a1a1aa]">
                               {currentTrack.artist} · {currentTrack.category}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() => setShowVideo(false)}
-                            className="shrink-0 rounded-full border border-black/[0.12] bg-black/[0.04] px-3 py-1 text-[11.5px] font-medium hover:bg-black/[0.09] dark:border-white/[0.14] dark:bg-white/[0.08] dark:hover:bg-white/[0.16]"
+                            className="shrink-0 rounded-full border border-black/[0.12] bg-black/[0.04] px-3.5 py-1 text-[11.5px] font-medium hover:bg-black/[0.09] dark:border-white/[0.14] dark:bg-white/[0.08] dark:hover:bg-white/[0.16]"
                           >
                             Audio Focus
                           </button>
@@ -1179,8 +1216,8 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                       <div
                         className={
                           showVideo
-                            ? "mx-auto aspect-video w-full max-w-4xl overflow-hidden rounded-[9px] border border-white/[0.08] bg-black shadow-lg"
-                            : "aspect-video w-full overflow-hidden rounded-[8px] border border-black/[0.1] bg-black shadow dark:border-white/[0.1]"
+                            ? "aspect-video w-full max-w-full overflow-hidden rounded-[10px] border border-white/[0.12] bg-black shadow-lg"
+                            : "aspect-video w-full overflow-hidden rounded-[10px] border border-black/[0.1] bg-black shadow-md dark:border-white/[0.12]"
                         }
                       >
                         <div ref={ytMountRef} className="h-full w-full" />
@@ -1381,18 +1418,17 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 </section>
               )}
 
-              {/* Clean Flat Track Table with 16:9 thumbnails & balanced Artist/Category columns */}
-              <div>
-                <div className="mb-1 grid grid-cols-[26px_minmax(0,1fr)_52px] items-center gap-3 border-b border-black/[0.07] px-2 pb-1.5 text-[10.5px] font-medium uppercase tracking-wider text-[#71717a] dark:border-white/[0.07] md:grid-cols-[26px_minmax(0,1.4fr)_minmax(0,1fr)_88px_52px_48px]">
+              {/* Clean Flat Track Table — sticky 40px header, 54px rows, zero horizontal overflow */}
+              <div className="w-full min-w-0 pb-3">
+                <div className="sticky top-0 z-10 grid h-10 w-full grid-cols-[36px_minmax(0,1fr)_64px] items-center gap-3 border-b border-black/[0.08] bg-[#f6f6f8]/90 px-4 text-[11px] font-medium uppercase tracking-wider text-[#71717a] backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0f0f12]/90 md:grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_64px] lg:grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_96px_64px]">
                   <span className="text-center">#</span>
                   <span>Title</span>
                   <span className="hidden md:block">Artist</span>
-                  <span className="hidden md:block">Category</span>
+                  <span className="hidden lg:block">Category</span>
                   <span className="text-right">Time</span>
-                  <span className="hidden md:block" />
                 </div>
 
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 pt-1">
                   {filteredTracks.map((track, idx) => {
                     const active = currentTrack?.id === track.id;
                     const blocked = embedBlockedIds.includes(track.id);
@@ -1408,13 +1444,13 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                             playTrack(track.id);
                           }
                         }}
-                        className={`group grid cursor-pointer grid-cols-[26px_minmax(0,1fr)_52px] items-center gap-3 rounded-[6px] px-2 py-1.5 text-[12.5px] transition-colors md:grid-cols-[26px_minmax(0,1.4fr)_minmax(0,1fr)_88px_52px_48px] ${
+                        className={`group relative grid min-h-[54px] w-full cursor-pointer grid-cols-[36px_minmax(0,1fr)_64px] items-center gap-3 rounded-[6px] px-4 py-2 text-[13px] transition-colors md:grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_64px] lg:grid-cols-[36px_minmax(0,1.6fr)_minmax(0,1fr)_96px_64px] ${
                           active
                             ? "bg-black/[0.07] dark:bg-white/[0.08]"
                             : "hover:bg-black/[0.045] dark:hover:bg-white/[0.06]"
                         }`}
                       >
-                        <span className="flex items-center justify-center font-sans text-[11.5px] tabular-nums text-[#71717a]">
+                        <span className="flex items-center justify-center font-sans text-[12px] tabular-nums text-[#71717a]">
                           {active && isPlaying ? (
                             <EqualizerBars playing />
                           ) : (
@@ -1422,12 +1458,12 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                           )}
                         </span>
 
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex min-w-0 items-center gap-3">
                           <div className="relative shrink-0">
                             <TrackThumb
                               src={track.artworkUrl}
                               alt={track.title}
-                              className="h-8 w-[56px] rounded-[4px]"
+                              className="h-[34px] w-[60px] rounded-[4px]"
                             />
                             <span className="absolute inset-0 flex items-center justify-center rounded-[4px] bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
                               <svg viewBox="0 0 16 16" className="h-4 w-4 fill-current">
@@ -1445,58 +1481,61 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
 
                           <div className="min-w-0">
                             <p
-                              className="truncate font-medium"
+                              className="truncate font-medium leading-snug"
                               style={active ? { color: ACCENT } : undefined}
                             >
                               {track.title}
                             </p>
-                            <p className="truncate text-[11px] text-[#71717a] dark:text-[#a1a1aa] md:hidden">
+                            <p className="truncate text-[11.5px] leading-snug text-[#71717a] dark:text-[#a1a1aa] md:hidden">
                               {track.artist}
                               {blocked ? " · Restricted" : ""}
                             </p>
                           </div>
                         </div>
 
-                        <span className="hidden truncate text-[12px] text-[#71717a] dark:text-[#a1a1aa] md:block">
+                        <span className="hidden min-w-0 truncate text-[12.5px] text-[#71717a] dark:text-[#a1a1aa] md:block">
                           {track.artist}
                           {blocked ? " · Restricted" : ""}
                         </span>
 
-                        <span className="hidden truncate text-[12px] text-[#71717a] dark:text-[#a1a1aa] md:block">
+                        <span className="hidden min-w-0 truncate text-[12px] text-[#71717a] dark:text-[#a1a1aa] lg:block">
                           {track.category}
                         </span>
 
-                        <span className="text-right font-sans text-[12px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
-                          {track.durationLabel}
-                        </span>
+                        <div className="relative flex items-center justify-end">
+                          <span className="font-sans text-[12px] tabular-nums text-[#71717a] transition-opacity group-hover:opacity-0 dark:text-[#a1a1aa]">
+                            {track.durationLabel}
+                          </span>
 
-                        <div className="hidden items-center justify-end gap-1 md:flex">
-                          {track.youtubeId && (
-                            <a
-                              href={`https://music.youtube.com/watch?v=${track.youtubeId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              title="Open in YouTube Music"
-                              aria-label={`Open ${track.title} in YouTube Music`}
-                              className="flex h-6 w-6 items-center justify-center rounded-[5px] text-[11px] text-[#71717a] opacity-0 transition-opacity hover:bg-black/[0.08] hover:text-[#111115] group-hover:opacity-100 dark:hover:bg-white/[0.12] dark:hover:text-white"
-                            >
-                              ↗
-                            </a>
-                          )}
-                          {isCustomTrack(track.id) && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeCustomTrack(track.id);
-                              }}
-                              aria-label={`Remove ${track.title}`}
-                              className="flex h-6 w-6 items-center justify-center rounded-[5px] text-[13px] text-[#71717a] opacity-0 transition-opacity hover:bg-[#c42b1c] hover:text-white group-hover:opacity-100"
-                            >
-                              ×
-                            </button>
-                          )}
+                          {/* Hover actions overlay inside the fixed right column so scroll width never grows */}
+                          <div className="absolute right-0 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            {track.youtubeId && (
+                              <a
+                                href={`https://music.youtube.com/watch?v=${track.youtubeId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                title="Open in YouTube Music"
+                                aria-label={`Open ${track.title} in YouTube Music`}
+                                className="flex h-6 w-6 items-center justify-center rounded-[5px] text-[11px] text-[#52525b] hover:bg-black/[0.09] hover:text-[#111115] dark:text-[#d4d4d8] dark:hover:bg-white/[0.14] dark:hover:text-white"
+                              >
+                                ↗
+                              </a>
+                            )}
+                            {isCustomTrack(track.id) && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeCustomTrack(track.id);
+                                }}
+                                aria-label={`Remove ${track.title}`}
+                                className="flex h-6 w-6 items-center justify-center rounded-[5px] text-[13px] text-[#52525b] hover:bg-[#c42b1c] hover:text-white dark:text-[#d4d4d8]"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -1515,10 +1554,10 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
         </div>
       </div>
 
-      {/* Full-Width Bottom Transport Bar (h-[84px]) with Edge-to-Edge FluentSlider Scrub Bar */}
-      <div className="relative flex h-[84px] shrink-0 flex-col border-t border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#18181d]">
-        {/* Edge-to-edge top scrub bar — always visible 10px #ff4e45 thumb, 3px->5px hover track */}
-        <div className="absolute -top-[12px] inset-x-0 z-20 px-0">
+      {/* Full-Width Bottom Transport Bar (h-[80px]) — true 3-column grid so controls sit dead center */}
+      <div className="relative z-20 flex h-[80px] shrink-0 flex-col overflow-visible border-t border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#18181d]">
+        {/* Edge-to-edge top scrub bar — fully visible unclipped thumb centered over top border */}
+        <div className="absolute -top-[12px] left-0 right-0 z-30 w-full">
           <FluentSlider
             value={Math.min(elapsed, safeDuration)}
             min={0}
@@ -1529,7 +1568,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             accentColor={ACCENT}
             trackHeight={3}
             hoverTrackHeight={5}
-            thumbSize={10}
+            thumbSize={11}
             thumbVariant="accent"
             showTooltip
             formatTooltip={formatTime}
@@ -1540,23 +1579,23 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
           />
         </div>
 
-        <div className="flex flex-1 items-center justify-between gap-3 pl-3 pr-3 sm:pl-5 sm:pr-5">
-          {/* Left: Track Info */}
+        <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          {/* Column 1: Track Info (flush left) */}
           <button
             type="button"
             onClick={() => setMobileSheetOpen((v) => !v)}
-            className="flex min-w-0 max-w-[280px] flex-1 items-center gap-3 text-left md:pointer-events-none"
+            className="flex w-full min-w-0 items-center gap-3 justify-self-start text-left md:pointer-events-none"
           >
             <TrackThumb
               src={currentTrack?.artworkUrl}
               alt={currentTrack?.title ?? "No track"}
-              className="h-10 w-[70px] rounded-[5px]"
+              className="h-[46px] w-[46px] shrink-0 rounded-[6px]"
             />
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold">
+              <p className="truncate text-[13px] font-semibold leading-snug">
                 {currentTrack?.title ?? "Select a track"}
               </p>
-              <p className="truncate text-[11.5px] text-[#71717a] dark:text-[#a1a1aa]">
+              <p className="truncate text-[11.5px] leading-snug text-[#71717a] dark:text-[#a1a1aa]">
                 {currentTrack
                   ? `${currentTrack.sourceType === "youtube" ? "YouTube" : "Local"} · ${currentTrack.artist}`
                   : "SayantanOS Music"}
@@ -1564,8 +1603,8 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             </div>
           </button>
 
-          {/* Center: Crisp Transport Controls */}
-          <div className="flex items-center gap-2 sm:gap-3.5">
+          {/* Column 2: Playback Controls (mathematically dead center) */}
+          <div className="flex items-center justify-center gap-3 justify-self-center">
             <button
               type="button"
               onClick={toggleShuffle}
@@ -1669,9 +1708,9 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             </button>
           </div>
 
-          {/* Right: Timestamp, Video Toggle, Queue, Volume (with wheel scroll!) */}
-          <div className="hidden flex-1 items-center justify-end gap-2 pr-1 md:flex">
-            <span className="mr-1 font-sans text-[11.5px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
+          {/* Column 3: Timestamp, Video Toggle, Queue, Volume (flush right) */}
+          <div className="hidden items-center justify-end gap-3 justify-self-end md:flex">
+            <span className="whitespace-nowrap font-sans text-[11.5px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
               {formatTime(elapsed)} /{" "}
               {duration > 0
                 ? formatTime(duration)
@@ -1737,7 +1776,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                   )}
                 </svg>
               </button>
-              <div className="w-[100px] pr-1">
+              <div className="w-24">
                 <FluentSlider
                   value={isMuted ? 0 : volume}
                   min={0}
