@@ -201,7 +201,7 @@ export async function GET(req: NextRequest) {
           thumbs?.medium?.url ??
           thumbs?.high?.url ??
           thumbs?.default?.url ??
-          `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
       });
     }
 

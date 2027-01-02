@@ -63,7 +63,8 @@ export function extractYouTubeId(input: string): string | null {
 }
 
 export function ytThumb(youtubeId: string): string {
-  return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+  // mqdefault.jpg is native 16:9 (320x180) without YouTube's baked-in 4:3 black letterbox bars
+  return `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`;
 }
 
 export const DEFAULT_MUSIC_TRACKS: MusicTrack[] = [

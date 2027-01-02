@@ -24,6 +24,9 @@ export interface FluentSliderProps {
   showTooltip?: boolean;
   showThumbOnHover?: boolean;
   trackHeight?: number;
+  hoverTrackHeight?: number;
+  thumbSize?: number;
+  thumbVariant?: "solid" | "accent" | "ring";
   className?: string;
   onChangeStart?: () => void;
   onChange: (value: number) => void;
@@ -55,6 +58,9 @@ export function FluentSlider({
   showTooltip = false,
   showThumbOnHover = false,
   trackHeight = 4,
+  hoverTrackHeight,
+  thumbSize = 12,
+  thumbVariant = "solid",
   className = "",
   onChangeStart,
   onChange,
@@ -157,6 +163,14 @@ export function FluentSlider({
     ? formatTooltip(displayed)
     : `${Math.round(displayed)}`;
 
+  const resolvedTrackHeight =
+    hoverTrackHeight && (hovering || dragging) ? hoverTrackHeight : trackHeight;
+
+  const thumbBg =
+    thumbVariant === "solid"
+      ? undefined
+      : accentColor;
+
   return (
     <div
       ref={containerRef}
@@ -172,8 +186,8 @@ export function FluentSlider({
       {/* Visual Track */}
       <span
         aria-hidden="true"
-        style={{ height: `${trackHeight}px` }}
-        className="pointer-events-none relative w-full overflow-hidden rounded-full bg-black/[0.16] dark:bg-white/[0.20]"
+        style={{ height: `${resolvedTrackHeight}px` }}
+        className="pointer-events-none relative w-full overflow-hidden rounded-full bg-black/[0.16] transition-[height] duration-100 dark:bg-white/[0.20]"
       >
         <span
           style={{
@@ -189,16 +203,24 @@ export function FluentSlider({
         aria-hidden="true"
         style={{
           left: `${pct}%`,
-          backgroundColor: accentColor,
+          width: `${thumbSize}px`,
+          height: `${thumbSize}px`,
+          ...(thumbBg ? { backgroundColor: thumbBg } : {}),
         }}
-        className={`pointer-events-none absolute top-1/2 h-[14px] w-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_4px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-100 ${
+        className={`pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_1px_4px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-100 ${
+          thumbVariant === "solid"
+            ? "bg-[#111115] dark:bg-white"
+            : thumbVariant === "ring"
+              ? "border-2 border-white"
+              : ""
+        } ${
           showThumbOnHover
             ? dragging || hovering
-              ? "scale-100 opacity-100"
-              : "scale-75 opacity-0"
-            : dragging
               ? "scale-115 opacity-100"
-              : "scale-100 opacity-100 group-hover:scale-110"
+              : "scale-90 opacity-0"
+            : dragging
+              ? "scale-120 opacity-100"
+              : "scale-100 opacity-100 group-hover:scale-115"
         }`}
       />
 
@@ -207,7 +229,7 @@ export function FluentSlider({
         <span
           aria-hidden="true"
           style={{ left: `${pct}%` }}
-          className="pointer-events-none absolute -top-6 -translate-x-1/2 whitespace-nowrap rounded-[5px] border border-white/15 bg-[#18181d] px-1.5 py-0.5 font-mono text-[10px] font-medium text-white shadow-lg"
+          className="pointer-events-none absolute -top-6 -translate-x-1/2 whitespace-nowrap rounded-[5px] border border-white/15 bg-[#18181d] px-1.5 py-0.5 font-sans text-[10.5px] font-medium tabular-nums text-white shadow-lg"
         >
           {tooltipText}
         </span>

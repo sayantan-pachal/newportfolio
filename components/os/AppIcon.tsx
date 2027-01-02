@@ -389,48 +389,35 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
     }
 
     case "music": {
-      // Crisp Windows 11 Fluent Media Player pink/coral-to-violet disc & note icon
-      const outerId = `${uid}-outer`;
+      // Crisp YouTube Music-inspired red circular play badge matching the sidebar header logo
+      const bgId = `${uid}-bg`;
       const ringId = `${uid}-ring`;
-      const discId = `${uid}-disc`;
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id={outerId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ff6b9d" />
-              <stop offset="50%" stopColor="#ec4899" />
-              <stop offset="100%" stopColor="#7c3aed" />
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#ff5f56" />
+              <stop offset="55%" stopColor="#ff4e45" />
+              <stop offset="100%" stopColor="#e11d48" />
             </linearGradient>
-            <linearGradient id={ringId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#fda4af" />
-              <stop offset="100%" stopColor="#a78bfa" />
-            </linearGradient>
-            <linearGradient id={discId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#fce7f3" />
+            <linearGradient id={ringId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.1" />
             </linearGradient>
           </defs>
-          <circle cx="20" cy="20" r="16.5" fill={`url(#${outerId})`} />
+          <circle cx="20" cy="20" r="16.5" fill={`url(#${bgId})`} />
           <circle
             cx="20"
             cy="20"
             r="12"
             fill="none"
             stroke={`url(#${ringId})`}
-            strokeOpacity="0.45"
-            strokeWidth="1.4"
+            strokeWidth="1.2"
           />
-          <circle cx="20" cy="20" r="9.5" fill="#1e1b4b" fillOpacity="0.28" />
           <path
-            d="M18.2 24.4V14.2l8.3-1.9v10.2"
-            fill="none"
-            stroke={`url(#${discId})`}
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            d="M16.6 13.8a1.1 1.1 0 0 1 1.66-.95l10.2 6.2a1.1 1.1 0 0 1 0 1.9l-10.2 6.2a1.1 1.1 0 0 1-1.66-.95z"
+            fill="#ffffff"
           />
-          <circle cx="15.8" cy="24.6" r="2.7" fill={`url(#${discId})`} />
-          <circle cx="24.1" cy="22.8" r="2.7" fill={`url(#${discId})`} />
         </svg>
       );
     }

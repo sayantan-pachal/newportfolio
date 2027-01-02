@@ -21,6 +21,7 @@ import {
   useMedia,
   type MediaShell,
 } from "@/lib/mediaStore";
+import { AppIcon } from "@/components/os/AppIcon";
 import { FluentSelect } from "@/components/ui/FluentSelect";
 import { FluentSlider } from "@/components/ui/FluentSlider";
 import { FluentToggle } from "@/components/ui/FluentToggle";
@@ -128,7 +129,7 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "0:00";
-  const total = Math.floor(sec);
+  const total = Math.round(sec);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
@@ -839,14 +840,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
         {/* Desktop Sidebar */}
         <aside className="hidden w-[208px] shrink-0 flex-col border-r border-black/[0.07] bg-white p-3 dark:border-white/[0.07] dark:bg-[#18181d] md:flex">
           <div className="mb-3 flex items-center gap-2 px-2.5 pt-0.5">
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-full text-white"
-              style={{ backgroundColor: ACCENT }}
-            >
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current">
-                <path d="M5.5 3.8v8.4l7-4.2z" />
-              </svg>
-            </span>
+            <AppIcon id="music" className="h-6 w-6 shrink-0" />
             <span className="text-[13.5px] font-semibold tracking-tight">
               Music
             </span>
@@ -865,7 +859,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                       window.setTimeout(() => searchInputRef.current?.focus(), 0);
                     }
                   }}
-                  className={`relative flex h-9 items-center gap-2.5 rounded-[7px] px-3 text-left text-[12.5px] transition-colors ${
+                  className={`relative flex h-9 items-center gap-2.5 rounded-[7px] px-3 text-left text-[12.5px] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ff4e45] ${
                     active
                       ? "bg-black/[0.07] font-semibold text-[#111115] dark:bg-white/[0.08] dark:text-white"
                       : "text-[#52525b] hover:bg-black/[0.04] dark:text-[#a1a1aa] dark:hover:bg-white/[0.05] dark:hover:text-[#f5f5f5]"
@@ -884,7 +878,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             })}
           </nav>
 
-          <div className="my-3 h-px bg-black/[0.07] dark:bg-white/[0.07]" />
+          <div className="my-2.5 h-px bg-black/[0.07] dark:bg-white/[0.07]" />
 
           <p className="mb-1 px-3 text-[10.5px] font-medium uppercase tracking-wider text-[#71717a]">
             Collections
@@ -897,10 +891,10 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                   key={item.id}
                   type="button"
                   onClick={() => setView(item.id)}
-                  className={`relative flex h-8 items-center gap-2.5 rounded-[7px] px-3 text-left text-[12.5px] transition-colors ${
+                  className={`relative flex h-8 items-center gap-2.5 rounded-[7px] px-3 text-left text-[12.5px] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ff4e45] ${
                     active
                       ? "bg-black/[0.07] font-semibold text-[#111115] dark:bg-white/[0.08] dark:text-white"
-                      : "text-[#52525b] hover:bg-black/[0.04] dark:text-[#a1a1aa] dark:hover:bg-white/[0.05] dark:hover:text-[#f5f5f5]"
+                      : "bg-transparent text-[#52525b] hover:bg-black/[0.04] dark:text-[#a1a1aa] dark:hover:bg-white/[0.05] dark:hover:text-[#f5f5f5]"
                   }`}
                 >
                   {active && (
@@ -960,7 +954,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             ))}
           </div>
 
-          <div className="relative min-h-0 flex-1 overflow-y-auto">
+          <div className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
             {/* Subtle ambient album-art glow across top hero area */}
             {currentTrack?.artworkUrl && (
               <div
@@ -968,60 +962,81 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 style={{
                   backgroundImage: `url(${currentTrack.artworkUrl})`,
                 }}
-                className="pointer-events-none absolute inset-x-0 top-0 h-72 scale-110 bg-cover bg-center opacity-[0.12] blur-3xl dark:opacity-[0.20]"
+                className="pointer-events-none absolute inset-x-0 top-0 h-56 scale-110 bg-cover bg-center opacity-[0.15] blur-3xl dark:opacity-[0.24]"
               />
             )}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-transparent via-[#f6f6f8]/70 to-[#f6f6f8] dark:via-[#0f0f12]/70 dark:to-[#0f0f12]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-transparent via-[#f6f6f8]/65 to-[#f6f6f8] dark:via-[#0f0f12]/65 dark:to-[#0f0f12]"
             />
 
-            <div className="relative z-10 p-4 sm:p-6">
-              {/* Top Bar: View Heading + Search Form */}
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="text-[24px] font-bold tracking-tight">
+            <div className="relative z-10 mx-auto w-full max-w-[1360px] px-4 py-3.5 sm:px-5 sm:py-3.5">
+              {/* Top Bar: Compact View Heading + Sleek Search Pill with embedded submit */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-baseline gap-2.5">
+                  <h1 className="text-[20px] font-bold tracking-tight sm:text-[22px]">
                     {viewTitle}
                   </h1>
-                  <p className="text-[12px] text-[#71717a] dark:text-[#a1a1aa]">
+                  <span className="font-sans text-[12px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
                     {view === "search"
-                      ? "Filter your library, paste a YouTube URL, or search YouTube"
+                      ? "Library & YouTube"
                       : `${filteredTracks.length} ${
                           filteredTracks.length === 1 ? "track" : "tracks"
                         }`}
-                  </p>
+                  </span>
                 </div>
 
                 <form
                   onSubmit={runYouTubeSearch}
-                  className="flex w-full items-center gap-1.5 sm:w-auto"
+                  className="relative flex w-full items-center sm:w-72"
                 >
-                  <div className="relative flex flex-1 items-center sm:w-64">
-                    <svg
-                      viewBox="0 0 16 16"
-                      className="pointer-events-none absolute left-3 h-3.5 w-3.5 fill-none stroke-[#71717a]"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="pointer-events-none absolute left-3 h-3.5 w-3.5 fill-none stroke-[#71717a]"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  >
+                    <circle cx="7" cy="7" r="4.5" />
+                    <line x1="10.4" y1="10.4" x2="14" y2="14" />
+                  </svg>
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Filter or search YouTube..."
+                    aria-label="Filter library or search YouTube"
+                    className="h-8 w-full rounded-full border border-black/[0.1] bg-white/85 pl-8 pr-14 text-[12px] text-[#111115] placeholder:text-[#71717a] focus:border-[#ff4e45] focus:outline-none dark:border-white/[0.1] dark:bg-white/[0.07] dark:text-[#f5f5f5] dark:placeholder:text-[#71717a]"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        setSearchResp(null);
+                        setLastSearchedQuery("");
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-7 flex h-5 w-5 items-center justify-center rounded-full text-[13px] text-[#71717a] hover:bg-black/[0.08] hover:text-[#111115] dark:hover:bg-white/[0.14] dark:hover:text-white"
                     >
-                      <circle cx="7" cy="7" r="4.5" />
-                      <line x1="10.4" y1="10.4" x2="14" y2="14" />
-                    </svg>
-                    <input
-                      ref={searchInputRef}
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Filter or search YouTube..."
-                      aria-label="Filter library or search YouTube"
-                      className="h-9 w-full rounded-full border border-black/[0.1] bg-white/85 pl-9 pr-3 text-[12px] text-[#111115] placeholder:text-[#71717a] focus:border-[#ff4e45] focus:outline-none dark:border-white/[0.1] dark:bg-white/[0.07] dark:text-[#f5f5f5] dark:placeholder:text-[#71717a]"
-                    />
-                  </div>
+                      ×
+                    </button>
+                  )}
                   <button
                     type="submit"
                     disabled={query.trim().length < 2 || searchLoading}
-                    className="h-9 shrink-0 rounded-full bg-black/[0.08] px-3.5 text-[12px] font-medium text-[#111115] transition-colors hover:bg-black/[0.14] disabled:opacity-40 dark:bg-white/[0.1] dark:text-white dark:hover:bg-white/[0.18]"
+                    title={pastedYtId ? "Play pasted URL" : "Search YouTube"}
+                    aria-label={pastedYtId ? "Play pasted URL" : "Search YouTube"}
+                    className="absolute right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-black/[0.08] hover:text-[#111115] disabled:opacity-35 dark:hover:bg-white/[0.15] dark:hover:text-white"
                   >
-                    {searchLoading ? "..." : pastedYtId ? "Play URL" : "Search"}
+                    {searchLoading ? (
+                      <span className="h-2.5 w-2.5 animate-spin rounded-full border border-current border-t-transparent" />
+                    ) : (
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 8h10" />
+                        <path d="M9 4l4 4-4 4" />
+                      </svg>
+                    )}
                   </button>
                 </form>
               </div>
@@ -1076,43 +1091,45 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 </div>
               )}
 
-              {/* Hero Now Playing Banner — Single YT.Player container smoothly switches Audio Focus <-> Show Video via CSS */}
+              {/* Compact Hero Now Playing Banner — zero empty gap, single YT.Player container smoothly switches Audio Focus <-> Show Video via CSS */}
               {currentTrack ? (
                 <div
-                  className={`mb-6 rounded-[12px] border border-black/[0.07] bg-white/65 backdrop-blur-md transition-all dark:border-white/[0.08] dark:bg-white/[0.04] ${
+                  className={`mb-3.5 overflow-hidden rounded-[12px] border border-black/[0.08] bg-white/70 p-3 shadow-[0_6px_20px_rgba(0,0,0,0.08)] backdrop-blur-md transition-[background-color,border-color] dark:border-white/[0.08] dark:bg-white/[0.045] dark:shadow-[0_8px_24px_rgba(0,0,0,0.28)] ${
                     showVideo && currentTrack.sourceType === "youtube"
-                      ? "p-4"
-                      : "flex flex-wrap items-center justify-between gap-5 p-4"
+                      ? "grid grid-cols-1 gap-2.5"
+                      : currentTrack.sourceType === "youtube"
+                        ? "grid max-w-[820px] grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_224px]"
+                        : "flex max-w-[680px] items-center gap-3.5"
                   }`}
                 >
                   {!(showVideo && currentTrack.sourceType === "youtube") && (
-                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
                       <TrackThumb
                         src={currentTrack.artworkUrl}
                         alt={currentTrack.title}
-                        className="h-[92px] w-[92px] rounded-[8px] shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+                        className="h-[68px] w-[120px] shrink-0 rounded-[7px] shadow-[0_6px_18px_rgba(0,0,0,0.32)]"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[11px] font-medium text-[#71717a] dark:text-[#a1a1aa]">
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#71717a] dark:text-[#a1a1aa]">
                           <EqualizerBars playing={isPlaying} />
                           <span>
                             {isPlaying ? "Now playing" : "Paused"} ·{" "}
                             {currentTrack.category}
                           </span>
                         </div>
-                        <h2 className="mt-1 truncate text-[20px] font-bold tracking-tight">
+                        <h2 className="mt-0.5 truncate text-[17px] font-bold tracking-tight">
                           {currentTrack.title}
                         </h2>
-                        <p className="truncate text-[13px] text-[#52525b] dark:text-[#a1a1aa]">
+                        <p className="truncate text-[12px] text-[#52525b] dark:text-[#a1a1aa]">
                           {currentTrack.artist}
                         </p>
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={handlePlayAll}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#111115] px-4 py-1.5 text-[12px] font-semibold text-white transition-transform hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-[#111115]"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#111115] px-3.5 py-1 text-[11.5px] font-semibold text-white transition-transform hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-[#111115]"
                           >
-                            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current">
+                            <svg viewBox="0 0 16 16" className="h-3 w-3 fill-current">
                               <path d="M4.5 2.8v10.4l8.5-5.2z" />
                             </svg>
                             <span>Play all</span>
@@ -1120,7 +1137,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                           <button
                             type="button"
                             onClick={handleShufflePlay}
-                            className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.12] dark:bg-white/[0.07] dark:hover:bg-white/[0.14]"
+                            className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3 py-1 text-[11.5px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.12] dark:bg-white/[0.07] dark:hover:bg-white/[0.14]"
                           >
                             Shuffle
                           </button>
@@ -1128,7 +1145,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                             <button
                               type="button"
                               onClick={() => setShowVideo((v) => !v)}
-                              className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.12] dark:bg-white/[0.07] dark:hover:bg-white/[0.14]"
+                              className="rounded-full border border-black/[0.12] bg-black/[0.04] px-3 py-1 text-[11.5px] font-medium transition-colors hover:bg-black/[0.09] dark:border-white/[0.12] dark:bg-white/[0.07] dark:hover:bg-white/[0.14]"
                             >
                               Show Video
                             </button>
@@ -1139,9 +1156,9 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                   )}
 
                   {currentTrack.sourceType === "youtube" && (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex min-w-0 flex-col gap-2">
                       {showVideo && (
-                        <div className="flex items-center justify-between gap-2 pb-1">
+                        <div className="flex items-center justify-between gap-2 pb-0.5">
                           <div className="min-w-0">
                             <p className="truncate text-[14px] font-semibold">
                               {currentTrack.title}
@@ -1162,8 +1179,8 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                       <div
                         className={
                           showVideo
-                            ? "aspect-video w-full max-w-3xl overflow-hidden rounded-[10px] border border-white/[0.08] bg-black"
-                            : "h-[158px] w-[280px] shrink-0 overflow-hidden rounded-[10px] border border-black/[0.1] bg-black shadow-md dark:border-white/[0.1]"
+                            ? "mx-auto aspect-video w-full max-w-4xl overflow-hidden rounded-[9px] border border-white/[0.08] bg-black shadow-lg"
+                            : "aspect-video w-full overflow-hidden rounded-[8px] border border-black/[0.1] bg-black shadow dark:border-white/[0.1]"
                         }
                       >
                         <div ref={ytMountRef} className="h-full w-full" />
@@ -1304,7 +1321,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                                   {track.artist}
                                 </p>
                               </div>
-                              <span className="w-12 shrink-0 text-right font-mono text-[11.5px] tabular-nums text-[#71717a]">
+                              <span className="w-12 shrink-0 text-right font-sans text-[11.5px] tabular-nums text-[#71717a]">
                                 {track.durationLabel}
                               </span>
                               <button
@@ -1364,14 +1381,15 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 </section>
               )}
 
-              {/* Clean Flat Track Table */}
+              {/* Clean Flat Track Table with 16:9 thumbnails & balanced Artist/Category columns */}
               <div>
-                <div className="mb-1.5 grid grid-cols-[28px_1fr_auto] items-center gap-3 border-b border-black/[0.07] px-2.5 pb-2 text-[10.5px] font-medium uppercase tracking-wider text-[#71717a] dark:border-white/[0.07] sm:grid-cols-[28px_1fr_100px_56px_52px]">
+                <div className="mb-1 grid grid-cols-[26px_minmax(0,1fr)_52px] items-center gap-3 border-b border-black/[0.07] px-2 pb-1.5 text-[10.5px] font-medium uppercase tracking-wider text-[#71717a] dark:border-white/[0.07] md:grid-cols-[26px_minmax(0,1.4fr)_minmax(0,1fr)_88px_52px_48px]">
                   <span className="text-center">#</span>
                   <span>Title</span>
-                  <span className="hidden sm:block">Category</span>
+                  <span className="hidden md:block">Artist</span>
+                  <span className="hidden md:block">Category</span>
                   <span className="text-right">Time</span>
-                  <span className="hidden sm:block" />
+                  <span className="hidden md:block" />
                 </div>
 
                 <div className="flex flex-col gap-0.5">
@@ -1390,13 +1408,13 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                             playTrack(track.id);
                           }
                         }}
-                        className={`group grid cursor-pointer grid-cols-[28px_1fr_auto] items-center gap-3 rounded-[6px] px-2.5 py-2 text-[13px] transition-colors sm:grid-cols-[28px_1fr_100px_56px_52px] ${
+                        className={`group grid cursor-pointer grid-cols-[26px_minmax(0,1fr)_52px] items-center gap-3 rounded-[6px] px-2 py-1.5 text-[12.5px] transition-colors md:grid-cols-[26px_minmax(0,1.4fr)_minmax(0,1fr)_88px_52px_48px] ${
                           active
                             ? "bg-black/[0.07] dark:bg-white/[0.08]"
                             : "hover:bg-black/[0.045] dark:hover:bg-white/[0.06]"
                         }`}
                       >
-                        <span className="flex items-center justify-center font-mono text-[11.5px] text-[#71717a]">
+                        <span className="flex items-center justify-center font-sans text-[11.5px] tabular-nums text-[#71717a]">
                           {active && isPlaying ? (
                             <EqualizerBars playing />
                           ) : (
@@ -1404,13 +1422,14 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                           )}
                         </span>
 
-                        <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
                           <div className="relative shrink-0">
                             <TrackThumb
                               src={track.artworkUrl}
                               alt={track.title}
+                              className="h-8 w-[56px] rounded-[4px]"
                             />
-                            <span className="absolute inset-0 flex items-center justify-center rounded-[5px] bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                            <span className="absolute inset-0 flex items-center justify-center rounded-[4px] bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
                               <svg viewBox="0 0 16 16" className="h-4 w-4 fill-current">
                                 {active && isPlaying ? (
                                   <>
@@ -1431,22 +1450,27 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                             >
                               {track.title}
                             </p>
-                            <p className="truncate text-[11.5px] text-[#71717a] dark:text-[#a1a1aa]">
+                            <p className="truncate text-[11px] text-[#71717a] dark:text-[#a1a1aa] md:hidden">
                               {track.artist}
                               {blocked ? " · Restricted" : ""}
                             </p>
                           </div>
                         </div>
 
-                        <span className="hidden truncate text-[12px] text-[#71717a] dark:text-[#a1a1aa] sm:block">
+                        <span className="hidden truncate text-[12px] text-[#71717a] dark:text-[#a1a1aa] md:block">
+                          {track.artist}
+                          {blocked ? " · Restricted" : ""}
+                        </span>
+
+                        <span className="hidden truncate text-[12px] text-[#71717a] dark:text-[#a1a1aa] md:block">
                           {track.category}
                         </span>
 
-                        <span className="text-right font-mono text-[12px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
+                        <span className="text-right font-sans text-[12px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
                           {track.durationLabel}
                         </span>
 
-                        <div className="hidden items-center justify-end gap-1 sm:flex">
+                        <div className="hidden items-center justify-end gap-1 md:flex">
                           {track.youtubeId && (
                             <a
                               href={`https://music.youtube.com/watch?v=${track.youtubeId}`}
@@ -1493,7 +1517,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
 
       {/* Full-Width Bottom Transport Bar (h-[84px]) with Edge-to-Edge FluentSlider Scrub Bar */}
       <div className="relative flex h-[84px] shrink-0 flex-col border-t border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#18181d]">
-        {/* Edge-to-edge top scrub bar */}
+        {/* Edge-to-edge top scrub bar — always visible 10px #ff4e45 thumb, 3px->5px hover track */}
         <div className="absolute -top-[12px] inset-x-0 z-20 px-0">
           <FluentSlider
             value={Math.min(elapsed, safeDuration)}
@@ -1504,7 +1528,9 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
             disabled={!currentTrack}
             accentColor={ACCENT}
             trackHeight={3}
-            showThumbOnHover
+            hoverTrackHeight={5}
+            thumbSize={10}
+            thumbVariant="accent"
             showTooltip
             formatTooltip={formatTime}
             ariaLabel="Track progress"
@@ -1514,36 +1540,26 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
           />
         </div>
 
-        <div className="flex flex-1 items-center justify-between gap-3 px-3 sm:px-5">
+        <div className="flex flex-1 items-center justify-between gap-3 pl-3 pr-3 sm:pl-5 sm:pr-5">
           {/* Left: Track Info */}
           <button
             type="button"
             onClick={() => setMobileSheetOpen((v) => !v)}
-            className="flex min-w-0 max-w-[260px] flex-1 items-center gap-3 text-left md:pointer-events-none"
+            className="flex min-w-0 max-w-[280px] flex-1 items-center gap-3 text-left md:pointer-events-none"
           >
             <TrackThumb
               src={currentTrack?.artworkUrl}
               alt={currentTrack?.title ?? "No track"}
-              className="h-12 w-12 rounded-[6px]"
+              className="h-10 w-[70px] rounded-[5px]"
             />
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold">
                 {currentTrack?.title ?? "Select a track"}
               </p>
-              <p className="flex items-center gap-1.5 truncate text-[11.5px] text-[#71717a] dark:text-[#a1a1aa]">
-                <span
-                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor: currentTrack
-                      ? currentTrack.sourceType === "youtube"
-                        ? ACCENT
-                        : "#22c55e"
-                      : "#71717a",
-                  }}
-                />
-                <span className="truncate">
-                  {currentTrack?.artist ?? "SayantanOS Music"}
-                </span>
+              <p className="truncate text-[11.5px] text-[#71717a] dark:text-[#a1a1aa]">
+                {currentTrack
+                  ? `${currentTrack.sourceType === "youtube" ? "YouTube" : "Local"} · ${currentTrack.artist}`
+                  : "SayantanOS Music"}
               </p>
             </div>
           </button>
@@ -1555,8 +1571,8 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
               onClick={toggleShuffle}
               aria-label="Shuffle"
               title="Shuffle"
-              className={`hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08] sm:flex ${
-                shuffle ? "" : "text-[#71717a] dark:text-[#a1a1aa]"
+              className={`relative hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08] sm:flex ${
+                shuffle ? "" : "text-[#71717a]/80 dark:text-[#71717a]"
               }`}
               style={shuffle ? { color: ACCENT } : undefined}
             >
@@ -1567,6 +1583,13 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 <path d="M3 5l4 3.5" />
                 <path d="M11 11.5 17 17" />
               </svg>
+              {shuffle && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-[3px] left-1/2 h-1 w-1 -translate-x-1/2 rounded-full"
+                  style={{ backgroundColor: ACCENT }}
+                />
+              )}
             </button>
 
             <button
@@ -1619,7 +1642,9 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
               aria-label={`Repeat: ${repeatMode}`}
               title={`Repeat: ${repeatMode}`}
               className={`relative hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08] sm:flex ${
-                repeatMode !== "off" ? "" : "text-[#71717a] dark:text-[#a1a1aa]"
+                repeatMode !== "off"
+                  ? ""
+                  : "text-[#71717a]/80 dark:text-[#71717a]"
               }`}
               style={repeatMode !== "off" ? { color: ACCENT } : undefined}
             >
@@ -1630,16 +1655,23 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 <path d="M16.5 11v1.5a2 2 0 0 1-2 2h-11" />
               </svg>
               {repeatMode === "one" && (
-                <span className="absolute -bottom-0.5 right-0.5 text-[8px] font-bold">
+                <span className="absolute right-0.5 top-0.5 font-sans text-[8px] font-bold">
                   1
                 </span>
+              )}
+              {repeatMode !== "off" && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-[3px] left-1/2 h-1 w-1 -translate-x-1/2 rounded-full"
+                  style={{ backgroundColor: ACCENT }}
+                />
               )}
             </button>
           </div>
 
           {/* Right: Timestamp, Video Toggle, Queue, Volume (with wheel scroll!) */}
-          <div className="hidden flex-1 items-center justify-end gap-2 md:flex">
-            <span className="mr-1 font-mono text-[11px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
+          <div className="hidden flex-1 items-center justify-end gap-2 pr-1 md:flex">
+            <span className="mr-1 font-sans text-[11.5px] tabular-nums text-[#71717a] dark:text-[#a1a1aa]">
               {formatTime(elapsed)} /{" "}
               {duration > 0
                 ? formatTime(duration)
@@ -1705,13 +1737,15 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                   )}
                 </svg>
               </button>
-              <div className="w-[100px]">
+              <div className="w-[100px] pr-1">
                 <FluentSlider
                   value={isMuted ? 0 : volume}
                   min={0}
                   max={100}
                   step={1}
                   wheelStep={5}
+                  thumbSize={12}
+                  thumbVariant="solid"
                   accentColor={ACCENT}
                   ariaLabel="Volume"
                   showTooltip
@@ -1827,7 +1861,7 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
                 onChange={(val) => setElapsed(val)}
                 onChangeEnd={commitSeek}
               />
-              <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#71717a]">
+              <div className="flex justify-between font-sans text-[11px] tabular-nums text-[#71717a]">
                 <span>{formatTime(elapsed)}</span>
                 <span>
                   {duration > 0
