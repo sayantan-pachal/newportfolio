@@ -473,12 +473,21 @@ export function SettingsApp() {
           </span>
         </div>
 
-        {/* Center: Find a setting search input with live dropdown */}
+        {/* Center: Full-pill Windows 11 "Find a setting" search bar with left icon & subtle bottom accent line */}
         <div
           ref={searchWrapRef}
-          className="relative mx-auto w-full max-w-[340px]"
+          className="relative mx-auto w-full max-w-[430px]"
         >
-          <div className="flex h-[30px] items-center gap-2 rounded-[6px] border border-[var(--settings-border-strong)] bg-[var(--settings-input)] px-3 transition-colors focus-within:border-[var(--os-accent)] focus-within:ring-1 focus-within:ring-[var(--os-accent)]/50">
+          <div className="flex h-[32px] items-center gap-2.5 rounded-full border border-[var(--settings-border-strong)] border-b-[var(--os-accent-ring)]/70 bg-[var(--settings-input)] px-3.5 transition-colors focus-within:border-[var(--os-accent-ring)] focus-within:bg-[var(--settings-card-hover)]">
+            <svg
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--settings-text-muted)]"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="7" cy="7" r="4.5" />
+              <line x1="10.5" y1="10.5" x2="14" y2="14" />
+            </svg>
             <input
               type="text"
               value={searchQuery}
@@ -490,9 +499,9 @@ export function SettingsApp() {
               onKeyDown={handleSearchKeyDown}
               placeholder="Find a setting"
               aria-label="Find a setting"
-              className="h-full min-w-0 flex-1 bg-transparent text-[12px] text-[var(--settings-text)] placeholder:text-[var(--settings-text-muted)] focus:outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--settings-text)] placeholder:text-[var(--settings-text-muted)] focus:outline-none"
             />
-            {searchQuery ? (
+            {searchQuery && (
               <button
                 type="button"
                 onClick={() => {
@@ -504,16 +513,6 @@ export function SettingsApp() {
               >
                 ×
               </button>
-            ) : (
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--settings-text-muted)]"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <circle cx="7" cy="7" r="4.5" />
-                <line x1="10.5" y1="10.5" x2="14" y2="14" />
-              </svg>
             )}
           </div>
 
@@ -552,19 +551,19 @@ export function SettingsApp() {
       {/* Main Body: Left Navigation Rail + Right Scrollable Content */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Left Navigation Sidebar */}
-        <aside className="flex w-full shrink-0 flex-col gap-3 px-3 pb-3 pt-2 md:w-[252px] md:px-3.5 md:pt-3">
+        <aside className="flex w-full shrink-0 flex-col gap-3 px-3 pb-3 pt-2 md:w-[258px] md:px-3.5 md:pt-3">
           {/* Larger Real Profile Account Header */}
           <button
             type="button"
             onClick={() => navigateTo("accounts")}
             className="flex items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
           >
-            <UserAvatar size={52} />
+            <UserAvatar size={46} />
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold text-[var(--settings-text)]">
+              <p className="truncate text-[13.5px] font-semibold text-[var(--settings-text)]">
                 {PORTFOLIO_PROFILE.name}
               </p>
-              <p className="truncate text-[11px] text-[var(--settings-text-muted)]">
+              <p className="truncate text-[11.5px] text-[var(--settings-text-muted)]">
                 {PORTFOLIO_PROFILE.email}
               </p>
             </div>
@@ -608,15 +607,15 @@ export function SettingsApp() {
           {/* HOME DASHBOARD (DEFAULT TAB)                              */}
           {/* ========================================================= */}
           {section === "home" && (
-            <div className="mx-auto flex max-w-[820px] flex-col gap-5">
-              <h1 className="text-[26px] font-semibold tracking-tight text-[var(--settings-text)]">
+            <div className="mx-auto flex max-w-[920px] flex-col gap-5">
+              <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[var(--settings-text)]">
                 Home
               </h1>
 
-              {/* Top Device Summary Row */}
+              {/* Top Device Summary Row (exact Windows 11 proportions) */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="h-[64px] w-[112px] shrink-0 overflow-hidden rounded-[6px] border border-[var(--settings-border-strong)] bg-black/30 shadow-sm">
+                  <div className="h-[68px] w-[124px] shrink-0 overflow-hidden rounded-[6px] border-2 border-[#3f3f46]/80 bg-black/40 shadow-md">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={activeWallpaperSrc}
@@ -638,18 +637,22 @@ export function SettingsApp() {
                             if (e.key === "Escape") setIsRenaming(false);
                           }}
                           aria-label="OS display name"
-                          className="h-7 w-40 rounded-[5px] border border-[var(--os-accent)] bg-[var(--settings-input)] px-2 text-[13px] font-semibold focus:outline-none"
+                          className="h-7 w-44 rounded-[5px] border border-[var(--os-accent-ring)] bg-[var(--settings-input)] px-2 text-[14px] font-semibold focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={commitRename}
-                          className="fluent-btn-primary rounded-[5px] px-2.5 py-1 text-[11px] font-medium"
+                          style={{
+                            backgroundColor: "var(--settings-cta-bg)",
+                            color: "var(--settings-cta-text)",
+                          }}
+                          className="rounded-[5px] px-2.5 py-1 text-[11px] font-semibold"
                         >
                           Save
                         </button>
                       </div>
                     ) : (
-                      <h2 className="text-[18px] font-semibold leading-tight text-[var(--settings-text)]">
+                      <h2 className="text-[20px] font-semibold leading-tight text-[var(--settings-text)]">
                         {settings.osDisplayName}
                       </h2>
                     )}
@@ -663,7 +666,7 @@ export function SettingsApp() {
                           setRenameDraft(settings.osDisplayName);
                           setIsRenaming(true);
                         }}
-                        className="mt-0.5 text-[12px] font-medium text-[var(--os-accent-ring)] hover:underline"
+                        className="mt-0.5 text-[12px] font-medium text-[#0067c0] hover:underline dark:text-[#4cc2ff]"
                       >
                         Rename
                       </button>
@@ -671,18 +674,16 @@ export function SettingsApp() {
                   </div>
                 </div>
 
-                {/* Two Compact Status Badges */}
-                <div className="flex flex-wrap items-center gap-3">
+                {/* Two flat side-by-side status indicators matching real Windows 11 */}
+                <div className="flex flex-wrap items-center gap-5">
                   <button
                     type="button"
                     onClick={() => openApp("github")}
-                    className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
+                    className="flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
                   >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--settings-card)] border border-[var(--settings-border)]">
-                      <SettingsNavIcon id="network" className="h-[18px] w-[18px]" />
-                    </span>
+                    <SettingsNavIcon id="network" className="h-5 w-5" />
                     <div className="leading-tight">
-                      <p className="text-[12px] font-semibold text-[var(--settings-text)]">
+                      <p className="text-[12.5px] font-semibold text-[var(--settings-text)]">
                         Online
                       </p>
                       <p className="text-[11px] text-[var(--settings-text-muted)]">
@@ -694,45 +695,44 @@ export function SettingsApp() {
                   <button
                     type="button"
                     onClick={() => navigateTo("update")}
-                    className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
+                    className="flex items-center gap-2.5 rounded-[6px] px-2 py-1.5 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
                   >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--settings-card)] border border-[var(--settings-border)]">
-                      <SettingsNavIcon id="update" className="h-[18px] w-[18px]" />
-                    </span>
+                    <SettingsNavIcon id="update" className="h-5 w-5" />
                     <div className="leading-tight">
-                      <p className="text-[12px] font-semibold text-[var(--settings-text)]">
-                        Up to date
+                      <p className="text-[12.5px] font-semibold text-[var(--settings-text)]">
+                        OS Update
                       </p>
-                      <p className="text-[11px] text-[var(--settings-text-muted)]">
-                        Last checked {lastCheckedLabel}
+                      <p className="flex items-center gap-1.5 text-[11px] text-[var(--settings-text-muted)]">
+                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
+                        <span>Up to date</span>
                       </p>
                     </div>
                   </button>
                 </div>
               </div>
 
-              {/* Balanced 2x2 Bento Grid */}
-              <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-                {/* 1. Recommended settings */}
+              {/* Balanced 2x2 Bento Grid matching screenshot structure */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {/* 1. Recommended settings (monochrome outline row icons + chevrons) */}
                 <section className="settings-card flex flex-col overflow-hidden rounded-[8px]">
-                  <div className="px-4 pb-2 pt-3.5">
-                    <h3 className="text-[14px] font-semibold text-[var(--settings-text)]">
+                  <div className="px-5 pb-3 pt-4">
+                    <h3 className="text-[18px] font-semibold text-[var(--settings-text)]">
                       Recommended settings
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-[var(--settings-text-muted)]">
+                    <p className="mt-0.5 text-[12px] text-[var(--settings-text-muted)]">
                       Recent and commonly used settings
                     </p>
                   </div>
 
-                  <div className="mt-1 flex flex-col divide-y divide-[var(--settings-border)]">
+                  <div className="flex flex-col divide-y divide-[var(--settings-border)]">
                     <button
                       type="button"
                       onClick={() => navigateTo("personalization")}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
+                      className="flex items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
                     >
-                      <span className="flex items-center gap-3">
-                        <SettingsNavIcon id="personalization" className="h-[18px] w-[18px]" />
-                        <span className="text-[12.5px] font-medium">
+                      <span className="flex items-center gap-3.5 text-[var(--settings-text)]">
+                        <SettingsNavIcon id="outline-wallpaper" className="h-[18px] w-[18px] opacity-85" />
+                        <span className="text-[13px] font-medium">
                           Background & wallpaper
                         </span>
                       </span>
@@ -742,11 +742,11 @@ export function SettingsApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo("personalization")}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
+                      className="flex items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
                     >
-                      <span className="flex items-center gap-3">
-                        <SettingsNavIcon id="moon" className="h-[18px] w-[18px]" />
-                        <span className="text-[12.5px] font-medium">
+                      <span className="flex items-center gap-3.5 text-[var(--settings-text)]">
+                        <SettingsNavIcon id="outline-palette" className="h-[18px] w-[18px] opacity-85" />
+                        <span className="text-[13px] font-medium">
                           Colors & mode
                         </span>
                       </span>
@@ -756,11 +756,11 @@ export function SettingsApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo("time")}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
+                      className="flex items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--settings-nav-hover)]"
                     >
-                      <span className="flex items-center gap-3">
-                        <SettingsNavIcon id="time" className="h-[18px] w-[18px]" />
-                        <span className="text-[12.5px] font-medium">
+                      <span className="flex items-center gap-3.5 text-[var(--settings-text)]">
+                        <SettingsNavIcon id="outline-clock" className="h-[18px] w-[18px] opacity-85" />
+                        <span className="text-[13px] font-medium">
                           Taskbar & clock
                         </span>
                       </span>
@@ -769,70 +769,77 @@ export function SettingsApp() {
                   </div>
                 </section>
 
-                {/* 2. Explore SayantanOS Spotlight Card */}
-                <section className="settings-card flex flex-col justify-between rounded-[8px] p-4">
+                {/* 2. Spotlight Card (exact Windows 11 order: 4-square -> title -> desc -> icon strip -> cyan CTA) */}
+                <section className="settings-card flex flex-col justify-between rounded-[8px] p-5">
                   <div>
-                    <div className="mb-3 flex items-center gap-2">
-                      {(["projects", "reader", "github", "terminal", "contact"] as const).map(
-                        (appId) => (
-                          <button
-                            key={appId}
-                            type="button"
-                            title={appId}
-                            onClick={() => openApp(appId)}
-                            className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-[var(--settings-nav-hover)] transition-transform hover:scale-105"
-                          >
-                            <AppIcon id={appId} className="h-5 w-5" />
-                          </button>
-                        )
-                      )}
-                    </div>
-                    <h3 className="text-[15px] font-semibold text-[var(--settings-text)]">
+                    <SettingsNavIcon id="win-brand" className="mb-3 h-5 w-5" />
+                    <h3 className="text-[18px] font-semibold text-[var(--settings-text)]">
                       Explore {settings.osDisplayName}
                     </h3>
-                    <p className="mt-1 text-[12px] leading-relaxed text-[var(--settings-text-muted)]">
-                      Full-stack web apps, 3D systems, and interactive developer
-                      tools — all accessible right from the desktop.
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--settings-text-muted)]">
+                      Full-stack web apps, 3D systems, PDF documents, and an
+                      interactive developer terminal — all right inside your browser.
                     </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                      {OS_APPS.map((app) => (
+                        <button
+                          key={app.id}
+                          type="button"
+                          title={app.name}
+                          aria-label={app.name}
+                          onClick={() => openApp(app.id)}
+                          className="flex h-7 w-7 items-center justify-center rounded-[5px] transition-transform hover:scale-110"
+                        >
+                          <AppIcon id={app.id} className="h-[22px] w-[22px]" />
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => openApp("projects", "home")}
-                      className="fluent-btn-primary rounded-[5px] px-3.5 py-1.5 text-[12px] font-medium"
+                      style={{
+                        backgroundColor: "var(--settings-cta-bg)",
+                        color: "var(--settings-cta-text)",
+                      }}
+                      className="rounded-[5px] px-4 py-1.5 text-[12.5px] font-semibold transition-opacity hover:opacity-90"
                     >
                       Open File Explorer
                     </button>
                     <button
                       type="button"
                       onClick={() => openDocument(RESUME_DOC_ID)}
-                      className="rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3 py-1.5 text-[12px] font-medium text-[var(--settings-text)] transition-colors hover:bg-[var(--settings-card-hover)]"
+                      className="rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--settings-text)] transition-colors hover:bg-[var(--settings-card-hover)]"
                     >
-                      Open Resume
+                      Resume
                     </button>
                   </div>
                 </section>
 
-                {/* 3. Quick Toggles Card */}
+                {/* 3. Quick toggles card (matching Bluetooth devices structure + monochrome icons) */}
                 <section className="settings-card flex flex-col overflow-hidden rounded-[8px]">
-                  <div className="px-4 pb-2 pt-3.5">
-                    <h3 className="text-[14px] font-semibold text-[var(--settings-text)]">
+                  <div className="px-5 pb-3 pt-4">
+                    <h3 className="text-[18px] font-semibold text-[var(--settings-text)]">
                       Quick toggles
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-[var(--settings-text-muted)]">
+                    <p className="mt-0.5 text-[12px] text-[var(--settings-text-muted)]">
                       Adjust core OS preferences
                     </p>
                   </div>
 
                   <div className="flex flex-col divide-y divide-[var(--settings-border)]">
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <div className="flex items-center gap-3">
-                        <SettingsNavIcon id="moon" className="h-[18px] w-[18px]" />
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <div className="flex items-center gap-3.5">
+                        <SettingsNavIcon id="outline-moon" className="h-[18px] w-[18px] opacity-85" />
                         <div>
-                          <p className="text-[12.5px] font-medium">Dark mode</p>
-                          <p className="text-[11px] text-[var(--settings-text-muted)]">
-                            Switch appearance theme
+                          <p className="text-[13px] font-medium">Dark mode</p>
+                          <p className="text-[11.5px] text-[var(--settings-text-muted)]">
+                            {settings.theme === "dark"
+                              ? "Dark mode is turned on"
+                              : "Dark mode is turned off"}
                           </p>
                         </div>
                       </div>
@@ -845,15 +852,17 @@ export function SettingsApp() {
                       />
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <div className="flex items-center gap-3">
-                        <SettingsNavIcon id="blur" className="h-[18px] w-[18px]" />
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <div className="flex items-center gap-3.5">
+                        <SettingsNavIcon id="outline-blur" className="h-[18px] w-[18px] opacity-85" />
                         <div>
-                          <p className="text-[12.5px] font-medium">
+                          <p className="text-[13px] font-medium">
                             Transparency effects
                           </p>
-                          <p className="text-[11px] text-[var(--settings-text-muted)]">
-                            Mica and Acrylic blur
+                          <p className="text-[11.5px] text-[var(--settings-text-muted)]">
+                            {settings.transparencyEnabled
+                              ? "Mica blur is enabled"
+                              : "Mica blur is turned off"}
                           </p>
                         </div>
                       </div>
@@ -866,15 +875,17 @@ export function SettingsApp() {
                       />
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <div className="flex items-center gap-3">
-                        <SettingsNavIcon id="motion" className="h-[18px] w-[18px]" />
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <div className="flex items-center gap-3.5">
+                        <SettingsNavIcon id="outline-motion" className="h-[18px] w-[18px] opacity-85" />
                         <div>
-                          <p className="text-[12.5px] font-medium">
+                          <p className="text-[13px] font-medium">
                             Reduced motion
                           </p>
-                          <p className="text-[11px] text-[var(--settings-text-muted)]">
-                            Minimize animations
+                          <p className="text-[11.5px] text-[var(--settings-text-muted)]">
+                            {settings.reducedMotion
+                              ? "Quiet transitions enabled"
+                              : "Standard animations active"}
                           </p>
                         </div>
                       </div>
@@ -887,61 +898,63 @@ export function SettingsApp() {
                       />
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <div className="flex items-center gap-3">
-                        <SettingsNavIcon id="reset" className="h-[18px] w-[18px]" />
-                        <span className="text-[12.5px] font-medium">
-                          Icon & taskbar positions
-                        </span>
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <div className="flex items-center gap-3.5">
+                        <SettingsNavIcon id="outline-grid" className="h-[18px] w-[18px] opacity-85" />
+                        <div>
+                          <p className="text-[13px] font-medium">
+                            Desktop layout
+                          </p>
+                          <p className="text-[11.5px] text-[var(--settings-text-muted)]">
+                            Saved icon & taskbar order
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"
                         onClick={resetDesktopLayout}
-                        className="rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-2.5 py-1 text-[11px] font-medium text-[var(--settings-text)] transition-colors hover:bg-[var(--settings-card-hover)]"
+                        className="rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--settings-text)] transition-colors hover:bg-[var(--settings-card-hover)]"
                       >
-                        Reset layout
+                        Reset
                       </button>
                     </div>
                   </div>
                 </section>
 
-                {/* 4. Browser Storage Card */}
-                <section className="settings-card flex flex-col justify-between rounded-[8px] p-4">
+                {/* 4. Browser storage card (matching Cloud storage structure) */}
+                <section className="settings-card flex flex-col justify-between rounded-[8px] p-5">
                   <div>
-                    <div className="flex items-center gap-2.5">
-                      <SettingsNavIcon id="cloud" className="h-6 w-6" />
-                      <h3 className="text-[14px] font-semibold text-[var(--settings-text)]">
-                        Browser storage
-                      </h3>
-                    </div>
-                    <p className="mt-2 text-[12px] leading-relaxed text-[var(--settings-text-muted)]">
-                      {settings.osDisplayName} stores your wallpaper, layout,
-                      and Acrobat tabs locally in your browser.
+                    <SettingsNavIcon id="cloud" className="mb-3 h-7 w-7" />
+                    <h3 className="text-[18px] font-semibold text-[var(--settings-text)]">
+                      Browser storage
+                    </h3>
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--settings-text-muted)]">
+                      With available localStorage, {settings.osDisplayName} saves
+                      your wallpaper, theme, layout, and Acrobat tabs right in
+                      your browser.
                     </p>
 
-                    <div className="mt-4">
-                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-[var(--settings-text)]">
-                          {formatBytes(storage.total)} used of 5 MB
-                        </span>
-                        <span className="text-[var(--settings-text-muted)]">
-                          {storagePctText}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--settings-border-strong)]">
+                    <div className="mt-5">
+                      <p className="mb-2 text-[12px] text-[var(--settings-text-muted)]">
+                        <strong className="font-semibold text-[var(--settings-text)]">
+                          {formatBytes(storage.total)}
+                        </strong>{" "}
+                        used of 5 MB ({storagePctText})
+                      </p>
+                      <div className="h-[3px] w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/20">
                         <div
-                          className="h-full rounded-full bg-[var(--os-accent)] transition-all"
+                          className="h-full rounded-full bg-[#4cc2ff] transition-all"
                           style={{ width: `${Math.max(2, storagePct)}%` }}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-4">
+                  <div className="mt-5">
                     <button
                       type="button"
                       onClick={() => navigateTo("privacy")}
-                      className="rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-3 py-1.5 text-[12px] font-medium text-[var(--settings-text)] transition-colors hover:bg-[var(--settings-card-hover)]"
+                      className="rounded-[5px] border border-[var(--settings-border-strong)] bg-[var(--settings-card)] px-4 py-1.5 text-[12.5px] font-medium text-[var(--settings-text)] transition-colors hover:bg-[var(--settings-card-hover)]"
                     >
                       Manage storage
                     </button>

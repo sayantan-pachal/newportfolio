@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useRef,
@@ -69,6 +70,62 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
     originH: number;
   } | null>(null);
 
+  const handleTitlePointerDown = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (win.isMaximized) return;
+      const target = e.target as HTMLElement;
+      if (target.closest("button")) return;
+
+      focusApp(id);
+      dragRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: win.position.x,
+        originY: win.position.y,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    [focusApp, id, win.isMaximized, win.position.x, win.position.y]
+  );
+
+  const handleTitlePointerMove = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (!dragRef.current) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      const maxX = Math.max(0, window.innerWidth - 180);
+      const maxY = Math.max(
+        DESKTOP_HEADER_HEIGHT,
+        window.innerHeight - DESKTOP_TASKBAR_HEIGHT - 44
+      );
+
+      updatePosition(id, {
+        x: Math.min(
+          Math.max(-win.size.width + 160, dragRef.current.originX + dx),
+          maxX
+        ),
+        y: Math.min(
+          Math.max(DESKTOP_HEADER_HEIGHT, dragRef.current.originY + dy),
+          maxY
+        ),
+      });
+    },
+    [id, updatePosition, win.size.width]
+  );
+
+  const handleTitlePointerUp = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture already released
+      }
+    },
+    []
+  );
+
   const dragHandlers = useMemo<WindowDragHandlers>(
     () => ({
       onPointerDown: handleTitlePointerDown,
@@ -76,58 +133,16 @@ export function WindowFrame({ id, children }: WindowFrameProps) {
       onPointerUp: handleTitlePointerUp,
       onDoubleClick: () => toggleMaximize(id),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, win.isMaximized, win.position.x, win.position.y, win.size.width]
+    [
+      handleTitlePointerDown,
+      handleTitlePointerMove,
+      handleTitlePointerUp,
+      id,
+      toggleMaximize,
+    ]
   );
 
   if (!win.isOpen) return null;
-
-  const handleTitlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (win.isMaximized) return;
-    const target = e.target as HTMLElement;
-    if (target.closest("button")) return;
-
-    focusApp(id);
-    dragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: win.position.x,
-      originY: win.position.y,
-    };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handleTitlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    const maxX = Math.max(0, window.innerWidth - 180);
-    const maxY = Math.max(
-      DESKTOP_HEADER_HEIGHT,
-      window.innerHeight - DESKTOP_TASKBAR_HEIGHT - 44
-    );
-
-    updatePosition(id, {
-      x: Math.min(
-        Math.max(-win.size.width + 160, dragRef.current.originX + dx),
-        maxX
-      ),
-      y: Math.min(
-        Math.max(DESKTOP_HEADER_HEIGHT, dragRef.current.originY + dy),
-        maxY
-      ),
-    });
-  };
-
-  const handleTitlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
-    dragRef.current = null;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // Ignore if capture already released
-    }
-  };
 
   const handleResizePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (win.isMaximized) return;
