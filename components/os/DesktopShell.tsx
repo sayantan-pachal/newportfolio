@@ -509,7 +509,7 @@ export function DesktopShell() {
         {/* Floating App Windows */}
         {OS_APPS.map((app) => (
           <WindowFrame key={app.id} id={app.id}>
-            <AppRenderer id={app.id} />
+            <AppRenderer id={app.id} shell="desktop" />
           </WindowFrame>
         ))}
 

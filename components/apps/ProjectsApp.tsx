@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   DOCUMENTS,
   getProjectBySlug,
@@ -10,6 +10,7 @@ import {
   type ProjectCategory,
   type ProjectSummary,
 } from "@/lib/portfolioData";
+import { useMedia } from "@/lib/mediaStore";
 import { useWindowManager } from "@/lib/windowStore";
 import { AppIcon, PdfFileIcon } from "@/components/os/AppIcon";
 import { SmartLink } from "@/components/ui/SmartLink";
@@ -23,7 +24,9 @@ type ExplorerFolder =
   | "projects"
   | ProjectCategory
   | "documents"
-  | "certifications";
+  | "certifications"
+  | "music"
+  | "videos";
 
 const PROJECT_CATEGORIES: ProjectCategory[] = [
   "Full-Stack",
@@ -79,6 +82,10 @@ function folderLabel(folder: ExplorerFolder): string {
       return "Documents";
     case "certifications":
       return "Certifications";
+    case "music":
+      return "Music";
+    case "videos":
+      return "Videos";
     default:
       return folder;
   }
@@ -87,10 +94,14 @@ function folderLabel(folder: ExplorerFolder): string {
 export function ProjectsApp() {
   const { windows, pushRoute, handleBack, openApp, openDocument } =
     useWindowManager();
+  const { allTracks, allVideos, playTrack, openVideo } = useMedia();
   const routeStack = windows.projects.routeStack;
   const routeTop = routeStack[routeStack.length - 1] ?? "";
   const selectedCaseStudy =
-    routeTop && !["home", "this-pc", "documents", "certifications"].includes(routeTop)
+    routeTop &&
+    !["home", "this-pc", "documents", "certifications", "music", "videos"].includes(
+      routeTop
+    )
       ? getProjectBySlug(routeTop)
       : undefined;
 
@@ -103,9 +114,14 @@ export function ProjectsApp() {
           ? "certifications"
           : routeTop === "this-pc"
             ? "this-pc"
-            : "projects";
+            : routeTop === "music"
+              ? "music"
+              : routeTop === "videos"
+                ? "videos"
+                : "projects";
 
   const [folder, setFolder] = useState<ExplorerFolder>(initialFolder);
+  const [prevRouteTop, setPrevRouteTop] = useState<string>(routeTop);
   const [folderHistory, setFolderHistory] = useState<ExplorerFolder[]>([
     initialFolder,
   ]);
@@ -121,15 +137,24 @@ export function ProjectsApp() {
   const [refreshTick, setRefreshTick] = useState(0);
 
   // Keep folder in sync when navigated externally via /explorer, /documents, /projects
-  useEffect(() => {
-    if (routeTop === "home" || routeTop === "documents" || routeTop === "certifications" || routeTop === "this-pc") {
+  if (routeTop !== prevRouteTop) {
+    setPrevRouteTop(routeTop);
+    if (
+      routeTop === "home" ||
+      routeTop === "documents" ||
+      routeTop === "certifications" ||
+      routeTop === "this-pc" ||
+      routeTop === "music" ||
+      routeTop === "videos"
+    ) {
       setFolder(routeTop);
-    } else if (routeTop === "") {
-      setFolder((prev) => (prev === "home" || prev === "documents" ? "projects" : prev));
+    } else if (routeTop === "" && (folder === "home" || folder === "documents")) {
+      setFolder("projects");
     }
-  }, [routeTop]);
+  }
 
   const isDocFolder = folder === "documents" || folder === "certifications";
+  const isMediaFolder = folder === "music" || folder === "videos";
   const isProjectFolder =
     folder === "projects" || PROJECT_CATEGORIES.includes(folder as ProjectCategory);
 
@@ -146,6 +171,8 @@ export function ProjectsApp() {
     else if (next === "documents") pushRoute("projects", "documents");
     else if (next === "certifications") pushRoute("projects", "certifications");
     else if (next === "this-pc") pushRoute("projects", "this-pc");
+    else if (next === "music") pushRoute("projects", "music");
+    else if (next === "videos") pushRoute("projects", "videos");
     else pushRoute("projects", "");
   };
 
@@ -193,7 +220,13 @@ export function ProjectsApp() {
     }
     if (PROJECT_CATEGORIES.includes(folder as ProjectCategory)) {
       navigateFolder("projects");
-    } else if (folder === "projects" || folder === "documents" || folder === "certifications") {
+    } else if (
+      folder === "projects" ||
+      folder === "documents" ||
+      folder === "certifications" ||
+      folder === "music" ||
+      folder === "videos"
+    ) {
       navigateFolder("this-pc");
     } else if (folder === "this-pc") {
       navigateFolder("home");
@@ -247,6 +280,24 @@ export function ProjectsApp() {
     return list;
   }, [isDocFolder, folder, searchQuery]);
 
+  const filteredTracks = useMemo(() => {
+    if (folder !== "music") return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allTracks;
+    return allTracks.filter((t) =>
+      `${t.title} ${t.artist} ${t.category}`.toLowerCase().includes(q)
+    );
+  }, [folder, allTracks, searchQuery]);
+
+  const filteredVideos = useMemo(() => {
+    if (folder !== "videos") return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allVideos;
+    return allVideos.filter((v) =>
+      `${v.title} ${v.category}`.toLowerCase().includes(q)
+    );
+  }, [folder, allVideos, searchQuery]);
+
   const homeFolders: Array<{ id: ExplorerFolder; title: string; meta: string; color: string }> = [
     { id: "projects", title: "Projects", meta: `${PROJECTS.length} items`, color: "#f5b82e" },
     { id: "documents", title: "Documents", meta: `${DOCUMENTS.length} PDF files`, color: "#38bdf8" },
@@ -256,6 +307,8 @@ export function ProjectsApp() {
       meta: `${DOCUMENTS.filter((d) => d.category === "certification").length} certificates`,
       color: "#a78bfa",
     },
+    { id: "music", title: "Music", meta: `${allTracks.length} tracks`, color: "#ec4899" },
+    { id: "videos", title: "Videos", meta: `${allVideos.length} videos`, color: "#6366f1" },
     { id: "this-pc", title: "This PC", meta: "Portfolio folders & specs", color: "#60cdff" },
   ];
 
@@ -281,10 +334,14 @@ export function ProjectsApp() {
     : folder === "home"
       ? homeFolders.length + DOCUMENTS.slice(0, 4).length
       : folder === "this-pc"
-        ? 3
+        ? 5
         : isDocFolder
           ? filteredDocs.length
-          : filteredProjects.length;
+          : folder === "music"
+            ? filteredTracks.length
+            : folder === "videos"
+              ? filteredVideos.length
+              : filteredProjects.length;
 
   const activeTabTitle = selectedCaseStudy
     ? selectedCaseStudy.title
@@ -498,22 +555,29 @@ export function ProjectsApp() {
 
           {/* Mobile horizontal folder switcher */}
           <div className="flex flex-wrap items-center gap-1 md:hidden">
-            {(["home", "projects", "documents", "certifications"] as ExplorerFolder[]).map(
-              (f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => navigateFolder(f)}
-                  className={`rounded-[5px] border px-2 py-0.5 text-[10px] font-medium ${
-                    folder === f
-                      ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)]"
-                      : "border-transparent text-[var(--os-text-secondary)]"
-                  }`}
-                >
-                  {folderLabel(f)}
-                </button>
-              )
-            )}
+            {(
+              [
+                "home",
+                "projects",
+                "documents",
+                "certifications",
+                "music",
+                "videos",
+              ] as ExplorerFolder[]
+            ).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => navigateFolder(f)}
+                className={`rounded-[5px] border px-2 py-0.5 text-[10px] font-medium ${
+                  folder === f
+                    ? "border-[var(--os-accent)] bg-[var(--os-accent-soft)]"
+                    : "border-transparent text-[var(--os-text-secondary)]"
+                }`}
+              >
+                {folderLabel(f)}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -629,6 +693,32 @@ export function ProjectsApp() {
               >
                 <FolderGlyph color="#a78bfa" className="h-4 w-4 shrink-0" />
                 <span>Certifications</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateFolder("music")}
+                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
+                  !selectedCaseStudy && folder === "music"
+                    ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
+                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
+                }`}
+              >
+                <FolderGlyph color="#ec4899" className="h-4 w-4 shrink-0" />
+                <span>Music</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateFolder("videos")}
+                className={`flex w-full items-center gap-2 rounded-[5px] border px-2 py-1.5 text-left ${
+                  !selectedCaseStudy && folder === "videos"
+                    ? "border-[var(--os-accent)]/40 bg-[var(--os-accent-soft)] font-medium text-[var(--os-text-primary)]"
+                    : "border-transparent text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)]"
+                }`}
+              >
+                <FolderGlyph color="#6366f1" className="h-4 w-4 shrink-0" />
+                <span>Videos</span>
               </button>
             </div>
           </div>
@@ -826,7 +916,7 @@ export function ProjectsApp() {
             /* This PC View: Portfolio virtual folders */
             <div className="space-y-4">
               <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--os-text-muted)]">
-                Folders (3)
+                Folders ({homeFolders.filter((f) => f.id !== "this-pc").length})
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {homeFolders
@@ -861,6 +951,151 @@ export function ProjectsApp() {
                 </button>
               </div>
             </div>
+          ) : isMediaFolder ? (
+            folder === "music" ? (
+              <div className="w-full overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="border-b border-[var(--os-border-subtle)] text-[11px] font-medium text-[var(--os-text-muted)]">
+                      <th className="py-1.5 pl-2 pr-3 font-medium">Title</th>
+                      <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">
+                        Artist
+                      </th>
+                      <th className="hidden py-1.5 pr-3 font-medium md:table-cell">
+                        Category
+                      </th>
+                      <th className="py-1.5 pr-2 font-medium">Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--os-border-subtle)]/60">
+                    {filteredTracks.map((track) => (
+                      <tr
+                        key={track.id}
+                        tabIndex={0}
+                        onClick={() => {
+                          if (window.innerWidth < 768) {
+                            openApp("music");
+                            playTrack(track.id);
+                          }
+                        }}
+                        onDoubleClick={() => {
+                          openApp("music");
+                          playTrack(track.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            openApp("music");
+                            playTrack(track.id);
+                          }
+                        }}
+                        className="cursor-pointer select-none outline-none transition-colors hover:bg-[var(--os-hover)]"
+                      >
+                        <td className="py-2 pl-2 pr-3">
+                          <div className="flex items-center gap-2.5">
+                            <AppIcon id="music" className="h-5 w-5 shrink-0" />
+                            <span className="truncate font-medium">
+                              {track.title}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-secondary)] sm:table-cell">
+                          {track.artist}
+                        </td>
+                        <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-muted)] md:table-cell">
+                          {track.category}
+                        </td>
+                        <td className="whitespace-nowrap py-2 pr-2 font-mono text-[11px] text-[var(--os-text-muted)]">
+                          {track.durationLabel}
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredTracks.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="py-8 text-center text-[12px] text-[var(--os-text-muted)]"
+                        >
+                          No tracks match this filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : filteredVideos.length === 0 ? (
+              <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 text-center">
+                <AppIcon id="video" className="h-12 w-12" />
+                <div>
+                  <p className="text-[13px] font-semibold">
+                    No videos in library yet
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-[var(--os-text-muted)]">
+                    Drop video files or paste YouTube links inside the Videos app.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openApp("video")}
+                  className="fluent-btn-primary rounded-[6px] px-3.5 py-1.5 text-[11.5px] font-semibold"
+                >
+                  Open Videos app
+                </button>
+              </div>
+            ) : (
+              <div className="w-full overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="border-b border-[var(--os-border-subtle)] text-[11px] font-medium text-[var(--os-text-muted)]">
+                      <th className="py-1.5 pl-2 pr-3 font-medium">Name</th>
+                      <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">
+                        Source
+                      </th>
+                      <th className="py-1.5 pr-2 font-medium">Category</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--os-border-subtle)]/60">
+                    {filteredVideos.map((vid) => (
+                      <tr
+                        key={vid.id}
+                        tabIndex={0}
+                        onClick={() => {
+                          if (window.innerWidth < 768) {
+                            openVideo(vid.id);
+                            openApp("video");
+                          }
+                        }}
+                        onDoubleClick={() => {
+                          openVideo(vid.id);
+                          openApp("video");
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            openVideo(vid.id);
+                            openApp("video");
+                          }
+                        }}
+                        className="cursor-pointer select-none outline-none transition-colors hover:bg-[var(--os-hover)]"
+                      >
+                        <td className="py-2 pl-2 pr-3">
+                          <div className="flex items-center gap-2.5">
+                            <AppIcon id="video" className="h-5 w-5 shrink-0" />
+                            <span className="truncate font-medium">
+                              {vid.title}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-secondary)] sm:table-cell">
+                          {vid.sourceType === "youtube" ? "YouTube" : "Local video"}
+                        </td>
+                        <td className="whitespace-nowrap py-2 pr-2 text-[11px] text-[var(--os-text-muted)]">
+                          {vid.category}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           ) : isDocFolder ? (
             /* Documents & Certifications PDFs View */
             viewMode === "details" ? (

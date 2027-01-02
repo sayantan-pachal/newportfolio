@@ -388,6 +388,99 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
       );
     }
 
+    case "music": {
+      // Crisp Windows 11 Fluent Media Player pink/coral-to-violet disc & note icon
+      const outerId = `${uid}-outer`;
+      const ringId = `${uid}-ring`;
+      const discId = `${uid}-disc`;
+      return (
+        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+          <defs>
+            <linearGradient id={outerId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#ff6b9d" />
+              <stop offset="50%" stopColor="#ec4899" />
+              <stop offset="100%" stopColor="#7c3aed" />
+            </linearGradient>
+            <linearGradient id={ringId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fda4af" />
+              <stop offset="100%" stopColor="#a78bfa" />
+            </linearGradient>
+            <linearGradient id={discId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="100%" stopColor="#fce7f3" />
+            </linearGradient>
+          </defs>
+          <circle cx="20" cy="20" r="16.5" fill={`url(#${outerId})`} />
+          <circle
+            cx="20"
+            cy="20"
+            r="12"
+            fill="none"
+            stroke={`url(#${ringId})`}
+            strokeOpacity="0.45"
+            strokeWidth="1.4"
+          />
+          <circle cx="20" cy="20" r="9.5" fill="#1e1b4b" fillOpacity="0.28" />
+          <path
+            d="M18.2 24.4V14.2l8.3-1.9v10.2"
+            fill="none"
+            stroke={`url(#${discId})`}
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="15.8" cy="24.6" r="2.7" fill={`url(#${discId})`} />
+          <circle cx="24.1" cy="22.8" r="2.7" fill={`url(#${discId})`} />
+        </svg>
+      );
+    }
+
+    case "video": {
+      // Crisp Windows 11 Fluent Videos cyan/indigo-to-violet clapper & play icon
+      const bodyId = `${uid}-body`;
+      const topId = `${uid}-top`;
+      const playId = `${uid}-play`;
+      return (
+        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+          <defs>
+            <linearGradient id={bodyId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="48%" stopColor="#6366f1" />
+              <stop offset="100%" stopColor="#7c3aed" />
+            </linearGradient>
+            <linearGradient id={topId} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#0ea5e9" />
+              <stop offset="100%" stopColor="#4f46e5" />
+            </linearGradient>
+            <linearGradient id={playId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="100%" stopColor="#e0e7ff" />
+            </linearGradient>
+          </defs>
+          <rect
+            x="4"
+            y="8.5"
+            width="32"
+            height="24"
+            rx="4.2"
+            fill={`url(#${bodyId})`}
+          />
+          <path
+            d="M4 12.7A4.2 4.2 0 0 1 8.2 8.5h23.6A4.2 4.2 0 0 1 36 12.7v2.3H4z"
+            fill={`url(#${topId})`}
+            fillOpacity="0.9"
+          />
+          <path d="M11 8.5h4l-2.5 6.5h-4z" fill="#ffffff" fillOpacity="0.28" />
+          <path d="M19.5 8.5h4L21 15h-4z" fill="#ffffff" fillOpacity="0.28" />
+          <path d="M28 8.5h4L29.5 15h-4z" fill="#ffffff" fillOpacity="0.28" />
+          <path
+            d="M16.8 19.6a1.1 1.1 0 0 1 1.65-.95l7.2 4.15a1.1 1.1 0 0 1 0 1.9l-7.2 4.15a1.1 1.1 0 0 1-1.65-.95z"
+            fill={`url(#${playId})`}
+          />
+        </svg>
+      );
+    }
+
     case "settings": {
       // Crisp 8-tooth Windows 11 Fluent metallic silver-slate gear with unique per-instance gradient IDs
       const outerId = `${uid}-outer`;

@@ -170,6 +170,10 @@ export function StartMenu() {
           ["reader", "browser", "github", "contact"].includes(a.id)
         ),
       },
+      {
+        label: "Media",
+        apps: OS_APPS.filter((a) => ["music", "video"].includes(a.id)),
+      },
     ],
     []
   );
@@ -382,18 +386,31 @@ export function StartMenu() {
                 {groupedAllApps.map((group) => (
                   <div
                     key={group.label}
-                    className="rounded-[8px] border border-[var(--os-border-subtle)] bg-[var(--os-surface-card)] p-2.5"
+                    className={`rounded-[8px] border border-[var(--os-border-subtle)] bg-[var(--os-surface-card)] p-2.5 ${
+                      group.label === "Media" ? "sm:col-span-2" : ""
+                    }`}
                   >
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div
+                      className={
+                        group.label === "Media"
+                          ? "flex flex-wrap gap-2"
+                          : "grid grid-cols-4 gap-1.5"
+                      }
+                    >
                       {group.apps.map((app) => (
                         <button
                           key={app.id}
                           type="button"
                           onClick={() => openApp(app.id)}
                           title={app.name}
-                          className="flex items-center justify-center rounded-[5px] p-1.5 transition-colors hover:bg-[var(--os-hover-strong)]"
+                          className={
+                            group.label === "Media"
+                              ? "flex items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-[12px] transition-colors hover:bg-[var(--os-hover-strong)]"
+                              : "flex items-center justify-center rounded-[5px] p-1.5 transition-colors hover:bg-[var(--os-hover-strong)]"
+                          }
                         >
                           <AppIcon id={app.id} className="h-6 w-6" />
+                          {group.label === "Media" && <span>{app.name}</span>}
                         </button>
                       ))}
                     </div>

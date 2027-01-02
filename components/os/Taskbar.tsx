@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { PORTFOLIO_PROFILE, type AppId } from "@/lib/portfolioData";
+import { useMedia } from "@/lib/mediaStore";
 import { useSettings } from "@/lib/settingsStore";
 import { useWindowManager } from "@/lib/windowStore";
+import { FluentSlider } from "@/components/ui/FluentSlider";
 import { AppIcon } from "./AppIcon";
 import { TaskView } from "./TaskView";
 
@@ -25,6 +27,13 @@ const TASKBAR_SLOT_STEP = 44; // w-10 (40px) + gap-1 (4px)
 export function Taskbar() {
   const startGradId = `win11-start-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const { settings, setTheme, updateSettings } = useSettings();
+  const {
+    currentTrack,
+    isPlaying: isMusicPlaying,
+    togglePlayPause: toggleMusicPlayPause,
+    nextTrack: nextMusicTrack,
+    prevTrack: prevMusicTrack,
+  } = useMedia();
   const {
     apps,
     windows,
@@ -219,9 +228,9 @@ export function Taskbar() {
   };
 
   const openWindowCount = Object.values(windows).filter((w) => w.isOpen).length;
-  const settingsWindowOpen = windows.settings.isOpen;
-  const settingsActive =
-    activeAppId === "settings" && !windows.settings.isMinimized;
+  const transientAppIds: AppId[] = (["settings", "music", "video"] as AppId[]).filter(
+    (id) => !taskbarOrder.includes(id) && windows[id]?.isOpen
+  );
 
   return (
     <>
@@ -469,30 +478,47 @@ export function Taskbar() {
             })}
           </div>
 
-          {/* Transient Settings taskbar button when Settings window is open */}
-          {settingsWindowOpen && (
-            <button
-              type="button"
-              onClick={() => activateTaskbarApp("settings")}
-              title="Settings"
-              aria-label="Settings"
-              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border transition-colors ${
-                settingsActive
-                  ? "border-black/[0.06] bg-black/[0.07] dark:border-white/[0.07] dark:bg-white/[0.10]"
-                  : "border-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
-              }`}
-            >
-              <AppIcon id="settings" className="h-[23px] w-[23px]" />
-              <span
-                className={`absolute bottom-[3px] h-[3px] rounded-full transition-all ${
-                  settingsActive
-                    ? "w-4 bg-[#4cc2ff]"
-                    : "w-1.5 bg-black/45 dark:bg-white/50"
+          {/* Transient taskbar buttons for open non-pinned apps (Settings, Music, Videos) */}
+          {transientAppIds.map((tId) => {
+            const tApp = apps[tId];
+            if (!tApp) return null;
+            const tActive = activeAppId === tId && !windows[tId].isMinimized;
+            const showPlayingDot = tId === "music" && isMusicPlaying;
+            return (
+              <button
+                key={tId}
+                type="button"
+                onClick={() => activateTaskbarApp(tId)}
+                title={
+                  tId === "music" && currentTrack
+                    ? `${currentTrack.title} — ${tApp.name}`
+                    : tApp.name
+                }
+                aria-label={tApp.name}
+                className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border transition-colors ${
+                  tActive
+                    ? "border-black/[0.06] bg-black/[0.07] dark:border-white/[0.07] dark:bg-white/[0.10]"
+                    : "border-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
                 }`}
-                aria-hidden="true"
-              />
-            </button>
-          )}
+              >
+                <AppIcon id={tId} className="h-[23px] w-[23px]" />
+                {showPlayingDot && (
+                  <span
+                    className="absolute right-[5px] top-[5px] h-[7px] w-[7px] rounded-full bg-[#ec4899] ring-1 ring-[#1c1c22]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={`absolute bottom-[3px] h-[3px] rounded-full transition-all ${
+                    tActive
+                      ? "w-4 bg-[#4cc2ff]"
+                      : "w-1.5 bg-black/45 dark:bg-white/50"
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
         </nav>
 
         {/* Upgraded Right-Side System Tray */}
@@ -825,8 +851,79 @@ export function Taskbar() {
               </button>
             </div>
 
+            {/* Now Playing Media Strip */}
+            {currentTrack && (
+              <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[var(--os-border-subtle)] bg-[var(--os-surface-card)] p-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeShellPanels();
+                    openApp("music");
+                  }}
+                  title="Open Music"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                >
+                  {currentTrack.artworkUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={currentTrack.artworkUrl}
+                      alt={currentTrack.title}
+                      className="h-9 w-9 shrink-0 rounded-[5px] object-cover"
+                    />
+                  ) : (
+                    <AppIcon id="music" className="h-9 w-9 shrink-0" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-semibold text-[var(--os-text-primary)]">
+                      {currentTrack.title}
+                    </p>
+                    <p className="truncate text-[10.5px] text-[var(--os-text-muted)]">
+                      {currentTrack.artist}
+                    </p>
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={prevMusicTrack}
+                    aria-label="Previous track"
+                    className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[12px] hover:bg-[var(--os-hover-strong)]"
+                  >
+                    ⏮
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMusicPlayPause}
+                    aria-label={isMusicPlaying ? "Pause music" : "Play music"}
+                    className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#ec4899]/20 text-[12px] text-[#f472b6] hover:bg-[#ec4899]/30"
+                  >
+                    {isMusicPlaying ? "❚❚" : "▶"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextMusicTrack}
+                    aria-label="Next track"
+                    className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[12px] hover:bg-[var(--os-hover-strong)]"
+                  >
+                    ⏭
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Brightness Slider */}
-            <div className="mt-4 space-y-2 border-t border-[var(--os-border-subtle)] pt-3.5">
+            <div
+              className="mt-4 space-y-1.5 border-t border-[var(--os-border-subtle)] pt-3.5"
+              onWheel={(e) => {
+                e.stopPropagation();
+                const dir = e.deltaY < 0 ? 1 : -1;
+                const next = Math.min(
+                  100,
+                  Math.max(50, settings.brightness + dir * 5)
+                );
+                updateSettings({ brightness: next });
+              }}
+            >
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-medium text-[var(--os-text-secondary)]">
                   Brightness
@@ -835,16 +932,16 @@ export function Taskbar() {
                   {settings.brightness}%
                 </span>
               </div>
-              <input
-                type="range"
+              <FluentSlider
+                value={settings.brightness}
                 min={50}
                 max={100}
-                value={settings.brightness}
-                onChange={(e) =>
-                  updateSettings({ brightness: Number(e.target.value) })
-                }
-                aria-label="Brightness"
-                className="h-1.5 w-full cursor-pointer accent-[var(--os-accent)]"
+                step={1}
+                wheelStep={5}
+                ariaLabel="Brightness"
+                showTooltip
+                formatTooltip={(v) => `${Math.round(v)}%`}
+                onChange={(val) => updateSettings({ brightness: val })}
               />
             </div>
 

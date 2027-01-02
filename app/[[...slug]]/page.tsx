@@ -72,6 +72,22 @@ export async function generateMetadata({
     };
   }
 
+  if (head === "videos") {
+    return {
+      title: "Videos",
+      description: `Play local .mp4/.webm files or YouTube videos inside ${PORTFOLIO_PROFILE.osName} Videos Player.`,
+      openGraph: {
+        title: `Videos | ${PORTFOLIO_PROFILE.name}`,
+        description: `Windows 11 style video player inside ${PORTFOLIO_PROFILE.osName}.`,
+        images: [{ url: "/api/og?app=video", width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        images: ["/api/og?app=video"],
+      },
+    };
+  }
+
   if (head === "resume") {
     return {
       title: "Resume",

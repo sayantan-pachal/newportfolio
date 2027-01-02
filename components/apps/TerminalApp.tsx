@@ -23,6 +23,7 @@ import {
   SOCIALS,
   VFS_FILES,
 } from "@/lib/portfolioData";
+import { useMedia } from "@/lib/mediaStore";
 import { useWindowManager } from "@/lib/windowStore";
 import { looksLikeUrl, parseOmniboxInput } from "@/lib/browserUtils";
 import { SmartLink } from "@/components/ui/SmartLink";
@@ -67,6 +68,8 @@ const COMMAND_LIST = [
   "open",
   "start",
   "browse",
+  "music",
+  "play",
   "sudo",
   "clear",
   "cls",
@@ -121,6 +124,7 @@ function renderWithLinks(text: string): ReactNode {
 
 export function TerminalApp() {
   const { openApp, openDocument, openInBrowser } = useWindowManager();
+  const { allTracks, currentTrack, playTrack } = useMedia();
 
   const [input, setInput] = useState("");
   const [cwd, setCwd] = useState("~");
@@ -168,10 +172,17 @@ export function TerminalApp() {
       const targets = [
         "resume",
         "resume.pdf",
+        "videos",
         ...OS_APPS.map((a) => a.id),
         ...DOCUMENTS.map((d) => d.id),
       ];
       return targets.filter((t) => t.toLowerCase().startsWith(argPrefix));
+    }
+
+    if (cmd === "play") {
+      return allTracks
+        .map((t) => t.id)
+        .filter((id) => id.toLowerCase().startsWith(argPrefix));
     }
 
     if (cmd === "cat" || cmd === "type") {
@@ -232,7 +243,9 @@ export function TerminalApp() {
         { kind: "output", text: "  ls [folder]      - List directory contents (documents, certifications)" },
         { kind: "output", text: "  cd <dir>         - Change directory (~, .., projects, documents)" },
         { kind: "output", text: "  cat <file>       - Print virtual file (e.g. cat about.txt)" },
-        { kind: "output", text: "  open <app|doc>   - Launch app or PDF (resume, reader, <doc-id>)" },
+        { kind: "output", text: "  open <app|doc>   - Launch app or PDF (resume, reader, music, videos)" },
+        { kind: "output", text: "  music            - Open Music player & show current track" },
+        { kind: "output", text: "  play <query>     - Play a track from the Music library" },
         { kind: "output", text: "  whoami           - Print effective user" },
         { kind: "output", text: "  date             - Print current date and time" },
         { kind: "output", text: "  clear            - Clear terminal screen (Ctrl+L)" },
@@ -510,6 +523,56 @@ export function TerminalApp() {
       return;
     }
 
+    if (cmd === "music") {
+      openApp("music");
+      pushLines([
+        promptLine,
+        {
+          kind: "success",
+          text: currentTrack
+            ? `Opening Music... (${allTracks.length} tracks · current: ${currentTrack.title} — ${currentTrack.artist})`
+            : `Opening Music... (${allTracks.length} tracks ready)`,
+        },
+      ]);
+      return;
+    }
+
+    if (cmd === "play") {
+      if (!argLower) {
+        openApp("music");
+        pushLines([
+          promptLine,
+          {
+            kind: "output",
+            text: `Usage: play <title|artist|id>. Launching Music (${allTracks.length} tracks)...`,
+          },
+        ]);
+        return;
+      }
+      const match = allTracks.find((t) =>
+        `${t.id} ${t.title} ${t.artist} ${t.category}`
+          .toLowerCase()
+          .includes(argLower)
+      );
+      if (!match) {
+        pushLines([
+          promptLine,
+          { kind: "error", text: `play: no track matching '${arg}'.` },
+        ]);
+        return;
+      }
+      openApp("music");
+      playTrack(match.id);
+      pushLines([
+        promptLine,
+        {
+          kind: "success",
+          text: `Playing: ${match.title} — ${match.artist} (${match.category})`,
+        },
+      ]);
+      return;
+    }
+
     if (cmd === "open" || cmd === "start") {
       if (arg && looksLikeUrl(arg)) {
         const parsedTarget = parseOmniboxInput(arg);
@@ -563,6 +626,15 @@ export function TerminalApp() {
         pushLines([
           promptLine,
           { kind: "success", text: "Launching File Explorer..." },
+        ]);
+        return;
+      }
+
+      if (argLower === "videos" || argLower === "video") {
+        openApp("video");
+        pushLines([
+          promptLine,
+          { kind: "success", text: "Launching Videos..." },
         ]);
         return;
       }

@@ -89,7 +89,7 @@ export function AndroidShell() {
         {/* Full-Screen App Activities */}
         {OS_APPS.map((app) => (
           <MobileAppScreen key={app.id} id={app.id}>
-            <AppRenderer id={app.id} />
+            <AppRenderer id={app.id} shell="mobile" />
           </MobileAppScreen>
         ))}
 

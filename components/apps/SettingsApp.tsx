@@ -40,6 +40,7 @@ import {
 } from "@/components/os/SettingsNavIcon";
 import { UserAvatar } from "@/components/os/UserAvatar";
 import { FluentSelect } from "@/components/ui/FluentSelect";
+import { FluentSlider } from "@/components/ui/FluentSlider";
 import { FluentToggle } from "@/components/ui/FluentToggle";
 import { SmartLink } from "@/components/ui/SmartLink";
 import { useWindowDragHandlers } from "@/components/window/WindowFrame";
@@ -983,17 +984,19 @@ export function SettingsApp() {
                       Adjust desktop overlay dimming ({settings.brightness}%)
                     </p>
                   </div>
-                  <input
-                    type="range"
-                    min={50}
-                    max={100}
-                    value={settings.brightness}
-                    onChange={(e) =>
-                      updateSettings({ brightness: Number(e.target.value) })
-                    }
-                    aria-label="Brightness"
-                    className="h-1.5 w-44 cursor-pointer accent-[var(--os-accent)]"
-                  />
+                  <div className="w-48">
+                    <FluentSlider
+                      value={settings.brightness}
+                      min={50}
+                      max={100}
+                      step={1}
+                      wheelStep={5}
+                      ariaLabel="Brightness"
+                      showTooltip
+                      formatTooltip={(v) => `${Math.round(v)}%`}
+                      onChange={(val) => updateSettings({ brightness: val })}
+                    />
+                  </div>
                 </div>
 
                 <div className="my-3 h-px bg-[var(--settings-border)]" />
