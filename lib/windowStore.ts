@@ -55,12 +55,16 @@ export interface WindowState {
   routeStack: string[];
 }
 
+export type ShellPanel = "none" | "start" | "search" | "quickSettings";
+
 export interface WindowManagerState {
   apps: Record<AppId, OSAppDefinition>;
   windows: Record<AppId, WindowState>;
   activeAppId: AppId | null;
   topZIndex: number;
-  isStartMenuOpen: boolean;
+  activeShellPanel: ShellPanel;
+  searchSeedQuery: string;
+  lockRequestNonce: number;
   isRecentsOpen: boolean;
   desktopIconPositions: DesktopIconPositions;
   taskbarOrder: AppId[];
@@ -71,6 +75,9 @@ export interface WindowManagerState {
 }
 
 export interface WindowManagerContextValue extends WindowManagerState {
+  isStartMenuOpen: boolean;
+  isSearchOpen: boolean;
+  isQuickSettingsOpen: boolean;
   openApp: (id: AppId, initialSubPath?: string) => void;
   closeApp: (id: AppId) => void;
   minimizeApp: (id: AppId) => void;
@@ -82,7 +89,13 @@ export interface WindowManagerContextValue extends WindowManagerState {
   handleBack: () => void;
   goHome: () => void;
   toggleStartMenu: () => void;
+  toggleSearchPanel: () => void;
+  toggleQuickSettings: () => void;
+  openSearchWithQuery: (query?: string) => void;
+  clearSearchSeedQuery: () => void;
   closeStartMenu: () => void;
+  closeShellPanels: () => void;
+  requestLockScreen: () => void;
   toggleRecents: () => void;
   closeAllApps: () => void;
   moveDesktopIcon: (
@@ -458,7 +471,9 @@ function createInitialState(initialPath: string): WindowManagerState {
     windows,
     activeAppId: parsed.appId,
     topZIndex: parsed.appId ? 20 : 10,
-    isStartMenuOpen: false,
+    activeShellPanel: "none",
+    searchSeedQuery: "",
+    lockRequestNonce: 0,
     isRecentsOpen: false,
     desktopIconPositions: getDefaultIconPositions(),
     taskbarOrder: [...DEFAULT_TASKBAR_ORDER],
@@ -496,7 +511,12 @@ type Action =
   | { type: "HANDLE_BACK" }
   | { type: "GO_HOME" }
   | { type: "TOGGLE_START_MENU" }
-  | { type: "CLOSE_START_MENU" }
+  | { type: "TOGGLE_SEARCH_PANEL" }
+  | { type: "TOGGLE_QUICK_SETTINGS" }
+  | { type: "OPEN_SEARCH_WITH_QUERY"; query?: string }
+  | { type: "CLEAR_SEARCH_SEED_QUERY" }
+  | { type: "CLOSE_SHELL_PANELS" }
+  | { type: "REQUEST_LOCK_SCREEN" }
   | { type: "TOGGLE_RECENTS" }
   | { type: "CLOSE_ALL_APPS" }
   | { type: "SYNC_FROM_URL"; path: string }
@@ -542,7 +562,8 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ...state,
         topZIndex: nextZ,
         activeAppId: action.id,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
+        searchSeedQuery: "",
         isRecentsOpen: false,
         windows: {
           ...state.windows,
@@ -575,7 +596,8 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ...state,
         topZIndex: nextZ,
         activeAppId: "reader",
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
+        searchSeedQuery: "",
         isRecentsOpen: false,
         readerTabs: nextTabs,
         activeReaderTabId: doc.id,
@@ -680,7 +702,7 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ...state,
         windows: updatedWindows,
         activeAppId: nextActive,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
       };
     }
 
@@ -727,14 +749,14 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
       const existing = state.windows[action.id];
       if (!existing.isOpen) return state;
       if (state.activeAppId === action.id && !existing.isMinimized) {
-        return { ...state, isStartMenuOpen: false, isRecentsOpen: false };
+        return { ...state, activeShellPanel: "none", isRecentsOpen: false };
       }
       const nextZ = state.topZIndex + 1;
       return {
         ...state,
         topZIndex: nextZ,
         activeAppId: action.id,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
         isRecentsOpen: false,
         windows: {
           ...state.windows,
@@ -794,8 +816,8 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
       if (state.isRecentsOpen) {
         return { ...state, isRecentsOpen: false };
       }
-      if (state.isStartMenuOpen) {
-        return { ...state, isStartMenuOpen: false };
+      if (state.activeShellPanel !== "none") {
+        return { ...state, activeShellPanel: "none", searchSeedQuery: "" };
       }
       if (!state.activeAppId) return state;
 
@@ -855,7 +877,8 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ...state,
         windows: updatedWindows,
         activeAppId: null,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
+        searchSeedQuery: "",
         isRecentsOpen: false,
       };
     }
@@ -863,19 +886,63 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
     case "TOGGLE_START_MENU":
       return {
         ...state,
-        isStartMenuOpen: !state.isStartMenuOpen,
+        activeShellPanel:
+          state.activeShellPanel === "start" ? "none" : "start",
+        searchSeedQuery: "",
         isRecentsOpen: false,
       };
 
-    case "CLOSE_START_MENU":
-      if (!state.isStartMenuOpen) return state;
-      return { ...state, isStartMenuOpen: false };
+    case "TOGGLE_SEARCH_PANEL":
+      return {
+        ...state,
+        activeShellPanel:
+          state.activeShellPanel === "search" ? "none" : "search",
+        searchSeedQuery: "",
+        isRecentsOpen: false,
+      };
+
+    case "TOGGLE_QUICK_SETTINGS":
+      return {
+        ...state,
+        activeShellPanel:
+          state.activeShellPanel === "quickSettings" ? "none" : "quickSettings",
+        searchSeedQuery: "",
+        isRecentsOpen: false,
+      };
+
+    case "OPEN_SEARCH_WITH_QUERY":
+      return {
+        ...state,
+        activeShellPanel: "search",
+        searchSeedQuery: action.query ?? "",
+        isRecentsOpen: false,
+      };
+
+    case "CLEAR_SEARCH_SEED_QUERY":
+      if (!state.searchSeedQuery) return state;
+      return { ...state, searchSeedQuery: "" };
+
+    case "CLOSE_SHELL_PANELS":
+      if (state.activeShellPanel === "none" && !state.searchSeedQuery) {
+        return state;
+      }
+      return { ...state, activeShellPanel: "none", searchSeedQuery: "" };
+
+    case "REQUEST_LOCK_SCREEN":
+      return {
+        ...state,
+        activeShellPanel: "none",
+        searchSeedQuery: "",
+        isRecentsOpen: false,
+        lockRequestNonce: state.lockRequestNonce + 1,
+      };
 
     case "TOGGLE_RECENTS":
       return {
         ...state,
         isRecentsOpen: !state.isRecentsOpen,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
+        searchSeedQuery: "",
       };
 
     case "CLOSE_ALL_APPS": {
@@ -893,7 +960,8 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ...state,
         windows: updatedWindows,
         activeAppId: null,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
+        searchSeedQuery: "",
         isRecentsOpen: false,
       };
     }
@@ -911,7 +979,7 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
           ...state,
           windows: updatedWindows,
           activeAppId: null,
-          isStartMenuOpen: false,
+          activeShellPanel: "none",
           isRecentsOpen: false,
         };
       }
@@ -927,7 +995,7 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
           ...state,
           topZIndex: nextZ,
           activeAppId: "reader",
-          isStartMenuOpen: false,
+          activeShellPanel: "none",
           isRecentsOpen: false,
           readerTabs: nextTabs,
           activeReaderTabId: doc ? doc.id : "home",
@@ -950,7 +1018,7 @@ function reducer(state: WindowManagerState, action: Action): WindowManagerState 
         ...state,
         topZIndex: nextZ,
         activeAppId: parsed.appId,
-        isStartMenuOpen: false,
+        activeShellPanel: "none",
         isRecentsOpen: false,
         windows: {
           ...state.windows,
@@ -1231,8 +1299,30 @@ export function WindowManagerProvider({
     dispatch({ type: "TOGGLE_START_MENU" });
   }, []);
 
-  const closeStartMenu = useCallback(() => {
-    dispatch({ type: "CLOSE_START_MENU" });
+  const toggleSearchPanel = useCallback(() => {
+    dispatch({ type: "TOGGLE_SEARCH_PANEL" });
+  }, []);
+
+  const toggleQuickSettings = useCallback(() => {
+    dispatch({ type: "TOGGLE_QUICK_SETTINGS" });
+  }, []);
+
+  const openSearchWithQuery = useCallback((query?: string) => {
+    dispatch({ type: "OPEN_SEARCH_WITH_QUERY", query });
+  }, []);
+
+  const clearSearchSeedQuery = useCallback(() => {
+    dispatch({ type: "CLEAR_SEARCH_SEED_QUERY" });
+  }, []);
+
+  const closeShellPanels = useCallback(() => {
+    dispatch({ type: "CLOSE_SHELL_PANELS" });
+  }, []);
+
+  const closeStartMenu = closeShellPanels;
+
+  const requestLockScreen = useCallback(() => {
+    dispatch({ type: "REQUEST_LOCK_SCREEN" });
   }, []);
 
   const toggleRecents = useCallback(() => {
@@ -1291,6 +1381,9 @@ export function WindowManagerProvider({
   const value = useMemo<WindowManagerContextValue>(
     () => ({
       ...state,
+      isStartMenuOpen: state.activeShellPanel === "start",
+      isSearchOpen: state.activeShellPanel === "search",
+      isQuickSettingsOpen: state.activeShellPanel === "quickSettings",
       openApp,
       closeApp,
       minimizeApp,
@@ -1302,7 +1395,13 @@ export function WindowManagerProvider({
       handleBack,
       goHome,
       toggleStartMenu,
+      toggleSearchPanel,
+      toggleQuickSettings,
+      openSearchWithQuery,
+      clearSearchSeedQuery,
       closeStartMenu,
+      closeShellPanels,
+      requestLockScreen,
       toggleRecents,
       closeAllApps,
       moveDesktopIcon,
@@ -1326,7 +1425,13 @@ export function WindowManagerProvider({
       handleBack,
       goHome,
       toggleStartMenu,
+      toggleSearchPanel,
+      toggleQuickSettings,
+      openSearchWithQuery,
+      clearSearchSeedQuery,
       closeStartMenu,
+      closeShellPanels,
+      requestLockScreen,
       toggleRecents,
       closeAllApps,
       moveDesktopIcon,

@@ -23,6 +23,7 @@ export type WallpaperFit = "cover" | "contain" | "center";
 export type TaskbarAlignment = "center" | "left";
 export type SearchBarMode = "pill" | "icon" | "hidden";
 export type DesktopIconSize = "small" | "medium" | "large";
+export type ClockFormat = "12h" | "24h";
 
 export interface OSSettings {
   theme: ThemeMode;
@@ -37,6 +38,8 @@ export interface OSSettings {
   brightness: number;
   autoSwitchWallpaperOnTheme: boolean;
   reducedMotion: boolean;
+  clockFormat: ClockFormat;
+  osDisplayName: string;
 }
 
 export interface SettingsContextValue {
@@ -68,7 +71,11 @@ export const DEFAULT_SETTINGS: OSSettings = {
   brightness: 100,
   autoSwitchWallpaperOnTheme: true,
   reducedMotion: false,
+  clockFormat: "12h",
+  osDisplayName: "SayantanOS",
 };
+
+const VALID_CLOCK_FORMATS = new Set<ClockFormat>(["12h", "24h"]);
 
 const VALID_THEMES = new Set<ThemeMode>(["dark", "light"]);
 const VALID_FITS = new Set<WallpaperFit>(["cover", "contain", "center"]);
@@ -154,6 +161,15 @@ function sanitizeSettings(raw: unknown): OSSettings {
       typeof input.reducedMotion === "boolean"
         ? input.reducedMotion
         : DEFAULT_SETTINGS.reducedMotion,
+    clockFormat:
+      typeof input.clockFormat === "string" &&
+      VALID_CLOCK_FORMATS.has(input.clockFormat as ClockFormat)
+        ? (input.clockFormat as ClockFormat)
+        : DEFAULT_SETTINGS.clockFormat,
+    osDisplayName:
+      typeof input.osDisplayName === "string" && input.osDisplayName.trim()
+        ? input.osDisplayName.trim().slice(0, 32)
+        : DEFAULT_SETTINGS.osDisplayName,
   };
 }
 

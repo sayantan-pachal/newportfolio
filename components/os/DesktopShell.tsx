@@ -9,14 +9,14 @@ import {
   type PointerEvent,
 } from "react";
 import { Taskbar } from "./Taskbar";
-import { AppIcon, PdfFileIcon } from "./AppIcon";
+import { AppIcon } from "./AppIcon";
+import { StartMenu } from "./StartMenu";
+import { SearchPanel } from "./SearchPanel";
 import { WindowFrame } from "@/components/window/WindowFrame";
 import { AppRenderer } from "@/components/apps/AppRenderer";
 import {
-  DOCUMENTS,
   OS_APPS,
   PORTFOLIO_PROFILE,
-  RESUME_DOC_ID,
   type AppId,
 } from "@/lib/portfolioData";
 import { useSettings, type DesktopIconSize } from "@/lib/settingsStore";
@@ -95,12 +95,12 @@ function pxToCell(
 export function DesktopShell() {
   const { settings, activeWallpaperSrc, updateSettings } = useSettings();
   const {
+    activeShellPanel,
     isStartMenuOpen,
+    isSearchOpen,
     desktopIconPositions,
     openApp,
-    openDocument,
-    closeStartMenu,
-    goHome,
+    closeShellPanels,
     moveDesktopIcon,
     resetDesktopLayout,
   } = useWindowManager();
@@ -198,7 +198,7 @@ export function DesktopShell() {
     e.stopPropagation();
     setContextMenu(null);
     setShowViewSubmenu(false);
-    if (isStartMenuOpen) closeStartMenu();
+    if (activeShellPanel !== "none") closeShellPanels();
 
     const cell = normalizedPositions[id];
     const origin = cellToPx(cell);
@@ -300,7 +300,7 @@ export function DesktopShell() {
   const handleDesktopContextMenu = (e: MouseEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget) return;
     e.preventDefault();
-    if (isStartMenuOpen) closeStartMenu();
+    if (activeShellPanel !== "none") closeShellPanels();
     setShowViewSubmenu(false);
 
     const menuW = 224;
@@ -344,7 +344,7 @@ export function DesktopShell() {
             setSelectedIcon(null);
             setContextMenu(null);
             setShowViewSubmenu(false);
-            if (isStartMenuOpen) closeStartMenu();
+            if (activeShellPanel !== "none") closeShellPanels();
           }
         }}
       >
@@ -573,126 +573,9 @@ export function DesktopShell() {
           </div>
         )}
 
-        {/* Windows 11 Start Menu Popup */}
-        {isStartMenuOpen && (
-          <div
-            role="dialog"
-            aria-label="Start Menu"
-            className={`win11-flyout absolute bottom-3 z-[60] w-[468px] overflow-hidden rounded-[10px] p-5 ${
-              settings.taskbarAlignment === "left"
-                ? "left-3"
-                : "left-1/2 -translate-x-1/2"
-            }`}
-          >
-            <div className="fluent-input mb-4 flex items-center gap-2 rounded-full px-3.5 py-2 text-xs text-[var(--os-text-muted)]">
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 shrink-0 fill-none stroke-current"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <circle cx="7" cy="7" r="4.5" />
-                <line x1="10.5" y1="10.5" x2="14" y2="14" />
-              </svg>
-              <span>Search apps, projects, and settings</span>
-            </div>
-
-            <div className="mb-2.5 flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-[var(--os-text-primary)]">
-                Pinned
-              </span>
-              <button
-                type="button"
-                onClick={goHome}
-                className="fluent-btn-secondary rounded-[4px] px-2.5 py-1 text-[11px]"
-              >
-                Show desktop
-              </button>
-            </div>
-
-            <div className="grid grid-cols-4 gap-1.5">
-              {OS_APPS.map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  onClick={() => openApp(app.id)}
-                  className="flex flex-col items-center gap-1.5 rounded-[6px] border border-transparent p-2.5 text-center transition-colors hover:border-[var(--os-border-subtle)] hover:bg-[var(--os-hover)]"
-                >
-                  <AppIcon id={app.id} className="h-8 w-8" />
-                  <span className="text-[11px] font-normal text-[var(--os-text-primary)]">
-                    {app.shortName}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-3.5 border-t border-[var(--os-border-subtle)] pt-3">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-[11px] font-semibold text-[var(--os-text-primary)]">
-                  Quick Access PDFs
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openApp("reader")}
-                  className="text-[10px] text-[var(--os-accent)] hover:underline"
-                >
-                  Open Acrobat ›
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {DOCUMENTS.slice(0, 4).map((doc) => (
-                  <button
-                    key={doc.id}
-                    type="button"
-                    onClick={() =>
-                      openDocument(doc.id === RESUME_DOC_ID ? RESUME_DOC_ID : doc.id)
-                    }
-                    className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[11px] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
-                  >
-                    <PdfFileIcon className="h-5 w-4 shrink-0" />
-                    <span className="truncate">{doc.title}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--os-border-subtle)] pt-3 text-xs">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#60cdff] to-[#0078d4] text-[10px] font-semibold text-white">
-                  SP
-                </span>
-                <div className="leading-tight">
-                  <p className="text-xs font-medium text-[var(--os-text-primary)]">
-                    {PORTFOLIO_PROFILE.name}
-                  </p>
-                  <p className="text-[10px] text-[var(--os-text-muted)]">
-                    {PORTFOLIO_PROFILE.university}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[11px] text-[var(--os-text-secondary)]">
-                <a
-                  href={PORTFOLIO_PROFILE.githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-[5px] px-2 py-1 hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
-                >
-                  GitHub ↗
-                </a>
-                <button
-                  type="button"
-                  onClick={() => openApp("settings", "personalization")}
-                  title="Settings"
-                  aria-label="Open Settings"
-                  className="flex h-8 w-8 items-center justify-center rounded-[5px] hover:bg-[var(--os-hover-strong)]"
-                >
-                  <AppIcon id="settings" className="h-[18px] w-[18px]" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Windows 11 Start Menu & Search Flyouts */}
+        {isStartMenuOpen && <StartMenu />}
+        {isSearchOpen && <SearchPanel />}
       </main>
 
       <Taskbar />

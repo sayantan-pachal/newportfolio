@@ -2,16 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { PORTFOLIO_PROFILE } from "@/lib/portfolioData";
+import { useSettings } from "@/lib/settingsStore";
 
 export function AndroidStatusBar() {
+  const { settings } = useSettings();
   const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
+    const use24h = settings.clockFormat === "24h";
     const updateTime = () => {
       setTime(
-        new Date().toLocaleTimeString([], {
+        new Date().toLocaleTimeString(use24h ? "en-GB" : "en-US", {
           hour: "2-digit",
           minute: "2-digit",
+          hour12: !use24h,
         })
       );
     };
@@ -19,7 +23,7 @@ export function AndroidStatusBar() {
     updateTime();
     const timer = window.setInterval(updateTime, 30_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [settings.clockFormat]);
 
   return (
     <header

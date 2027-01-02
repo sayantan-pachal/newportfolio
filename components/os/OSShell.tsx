@@ -2,7 +2,7 @@ import { SettingsProvider } from "@/lib/settingsStore";
 import { WindowManagerProvider } from "@/lib/windowStore";
 import { DesktopShell } from "./DesktopShell";
 import { AndroidShell } from "./AndroidShell";
-import { BootLoader } from "./BootLoader";
+import { BootLoaderHost } from "./BootLoaderHost";
 
 interface OSShellProps {
   initialPath?: string;
@@ -16,7 +16,7 @@ export function OSShell({ initialPath = "/" }: OSShellProps) {
           <DesktopShell />
           <AndroidShell />
         </div>
-        <BootLoader />
+        <BootLoaderHost />
       </WindowManagerProvider>
     </SettingsProvider>
   );

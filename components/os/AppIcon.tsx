@@ -1,8 +1,22 @@
+"use client";
+
+import { useId } from "react";
 import type { AppId } from "@/lib/portfolioData";
 
 interface AppIconProps {
   id: AppId;
   className?: string;
+}
+
+const SETTINGS_GEAR_OUTER_PATH =
+  "M20.67 8.76 L20.82 2.23 L27.18 2.23 L27.33 8.76 L32.42 10.87 L37.15 6.36 L41.64 10.85 L37.13 15.58 L39.24 20.67 L45.77 20.82 L45.77 27.18 L39.24 27.33 L37.13 32.42 L41.64 37.15 L37.15 41.64 L32.42 37.13 L27.33 39.24 L27.18 45.77 L20.82 45.77 L20.67 39.24 L15.58 37.13 L10.85 41.64 L6.36 37.15 L10.87 32.42 L8.76 27.33 L2.23 27.18 L2.23 20.82 L8.76 20.67 L10.87 15.58 L6.36 10.85 L10.85 6.36 L15.58 10.87 Z";
+
+// Same outer gear plus inner hole punched via evenodd so background shows through cleanly
+const SETTINGS_GEAR_CUTOUT_PATH = `${SETTINGS_GEAR_OUTER_PATH} M24 17.5 a6.5 6.5 0 1 0 0 13 a6.5 6.5 0 1 0 0 -13 Z`;
+
+function useSafeSvgId(prefix: string): string {
+  const raw = useId();
+  return `${prefix}-${raw.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 }
 
 /**
@@ -11,17 +25,18 @@ interface AppIconProps {
  * visually separate from the solid red Adobe Acrobat app launcher.
  */
 export function PdfFileIcon({ className = "h-5 w-5" }: { className?: string }) {
+  const gradId = useSafeSvgId("pdf-page");
   return (
     <svg viewBox="0 0 32 36" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id="pdf-file-page" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" />
           <stop offset="100%" stopColor="#eef2f6" />
         </linearGradient>
       </defs>
       <path
         d="M5 1.5h15.5L28 9v23a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 32V4A2.5 2.5 0 0 1 5 1.5z"
-        fill="url(#pdf-file-page)"
+        fill={`url(#${gradId})`}
         stroke="#cbd5e1"
         strokeWidth="1"
       />
@@ -39,20 +54,38 @@ export function PdfFileIcon({ className = "h-5 w-5" }: { className?: string }) {
       >
         PDF
       </text>
-      <line x1="7" y1="9" x2="17" y2="9" stroke="#cbd5e1" strokeWidth="1.4" strokeLinecap="round" />
-      <line x1="7" y1="13.5" x2="21" y2="13.5" stroke="#cbd5e1" strokeWidth="1.4" strokeLinecap="round" />
+      <line
+        x1="7"
+        y1="9"
+        x2="17"
+        y2="9"
+        stroke="#cbd5e1"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <line
+        x1="7"
+        y1="13.5"
+        x2="21"
+        y2="13.5"
+        stroke="#cbd5e1"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
+  const uid = useSafeSvgId(`app-${id}`);
+
   switch (id) {
-    case "about":
-      // Fluent-style "This PC / System Info" display icon
+    case "about": {
+      const screenId = `${uid}-screen`;
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-about-screen" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={screenId} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#60cdff" />
               <stop offset="100%" stopColor="#0067c0" />
             </linearGradient>
@@ -63,7 +96,7 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
             width="32"
             height="22"
             rx="3"
-            fill="url(#win-about-screen)"
+            fill={`url(#${screenId})`}
             stroke="#90dcff"
             strokeOpacity="0.45"
             strokeWidth="1"
@@ -81,18 +114,19 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
           <rect x="12" y="32" width="16" height="2.4" rx="1.2" fill="#cbd5e1" />
         </svg>
       );
+    }
 
-    case "reader":
-      // Authentic solid red Adobe Acrobat Reader badge with white trefoil/ribbon mark
+    case "reader": {
+      const bgId = `${uid}-bg`;
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-acrobat-bg" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#fa0f00" />
               <stop offset="100%" stopColor="#d40b00" />
             </linearGradient>
           </defs>
-          <rect x="3" y="3" width="34" height="34" rx="7.5" fill="url(#win-acrobat-bg)" />
+          <rect x="3" y="3" width="34" height="34" rx="7.5" fill={`url(#${bgId})`} />
           <path
             d="M21.4 9.5c-1.5 0-2.1 1.7-1.6 4 .5 2.4 1.9 5.5 4.2 8.1 2.2-.3 4.6-.2 5.6.5.9.6.7 2-.4 2.4-1.6.5-4-.4-6.3-2.2-3.4.7-7.1 2.2-9.6 4.1-1.9 1.4-3.3 1.5-3.9.6-.6-.9.2-2.7 2.4-4 1.7-1 4.1-1.9 6.6-2.5 1.3-2.3 2.3-5.1 2.7-7.8.2-1.4.2-2.5.3-3.2z"
             fill="none"
@@ -104,21 +138,24 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
           <circle cx="20.4" cy="11.4" r="1.2" fill="#ffffff" opacity="0.25" />
         </svg>
       );
+    }
 
-    case "projects":
-      // Authentic Windows 11 File Explorer layered yellow folder + signature blue stand bar
+    case "projects": {
+      const backId = `${uid}-back`;
+      const frontId = `${uid}-front`;
+      const blueId = `${uid}-blue`;
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-fe-back" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={backId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#e5a93c" />
               <stop offset="100%" stopColor="#c47f17" />
             </linearGradient>
-            <linearGradient id="win-fe-front" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={frontId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ffe688" />
               <stop offset="100%" stopColor="#f4b626" />
             </linearGradient>
-            <linearGradient id="win-fe-blue" x1="0" y1="0" x2="1" y2="0">
+            <linearGradient id={blueId} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#0078d4" />
               <stop offset="50%" stopColor="#35a6f7" />
               <stop offset="100%" stopColor="#0067c0" />
@@ -126,7 +163,7 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
           </defs>
           <path
             d="M4 9.5a2.8 2.8 0 0 1 2.8-2.8h8.1l3.1 3.1h15.2a2.8 2.8 0 0 1 2.8 2.8v17.8a2.8 2.8 0 0 1-2.8 2.8H6.8A2.8 2.8 0 0 1 4 30.4z"
-            fill="url(#win-fe-back)"
+            fill={`url(#${backId})`}
           />
           <rect
             x="4"
@@ -134,17 +171,33 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
             width="32"
             height="19.5"
             rx="2.6"
-            fill="url(#win-fe-front)"
+            fill={`url(#${frontId})`}
           />
-          <rect x="6" y="13.8" width="28" height="1" rx="0.5" fill="#fff7d6" fillOpacity="0.7" />
-          {/* Signature Windows 11 File Explorer blue bottom holder bar */}
+          <rect
+            x="6"
+            y="13.8"
+            width="28"
+            height="1"
+            rx="0.5"
+            fill="#fff7d6"
+            fillOpacity="0.7"
+          />
           <path
             d="M11 26.5h18a1.5 1.5 0 0 1 1.5 1.5v5.8a1.2 1.2 0 0 1-1.2 1.2H10.7a1.2 1.2 0 0 1-1.2-1.2V28a1.5 1.5 0 0 1 1.5-1.5z"
-            fill="url(#win-fe-blue)"
+            fill={`url(#${blueId})`}
           />
-          <rect x="13" y="29" width="14" height="1.5" rx="0.75" fill="#b3e5ff" fillOpacity="0.85" />
+          <rect
+            x="13"
+            y="29"
+            width="14"
+            height="1.5"
+            rx="0.75"
+            fill="#b3e5ff"
+            fillOpacity="0.85"
+          />
         </svg>
       );
+    }
 
     case "github":
       return (
@@ -166,11 +219,12 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
         </svg>
       );
 
-    case "terminal":
+    case "terminal": {
+      const bgId = `${uid}-bg`;
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-term-bg" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#334155" />
               <stop offset="100%" stopColor="#0f172a" />
             </linearGradient>
@@ -181,7 +235,7 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
             width="32"
             height="28"
             rx="4"
-            fill="url(#win-term-bg)"
+            fill={`url(#${bgId})`}
             stroke="#94a3b8"
             strokeOpacity="0.45"
             strokeWidth="1.2"
@@ -214,12 +268,14 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
           />
         </svg>
       );
+    }
 
-    case "contact":
+    case "contact": {
+      const bgId = `${uid}-bg`;
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-mail-bg" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#60cdff" />
               <stop offset="100%" stopColor="#0078d4" />
             </linearGradient>
@@ -230,7 +286,7 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
             width="32"
             height="22"
             rx="3.5"
-            fill="url(#win-mail-bg)"
+            fill={`url(#${bgId})`}
           />
           <path
             d="M5.5 11.5 20 22l14.5-10.5"
@@ -249,31 +305,53 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
           />
         </svg>
       );
+    }
 
-    case "settings":
-      // Layered metallic/cool-blue Microsoft Windows 11 Fluent Settings gear
+    case "settings": {
+      // Crisp 8-tooth Windows 11 Fluent metallic silver-slate gear with unique per-instance gradient IDs
+      const outerId = `${uid}-outer`;
+      const ringId = `${uid}-ring`;
       return (
-        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id="win-set-outer" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#cbd5e1" />
-              <stop offset="50%" stopColor="#7b8ea3" />
-              <stop offset="100%" stopColor="#475569" />
+            <linearGradient id={outerId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e2e8f0" />
+              <stop offset="48%" stopColor="#9aa8ba" />
+              <stop offset="100%" stopColor="#6b7a8f" />
             </linearGradient>
-            <linearGradient id="win-set-inner" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#7dd3fc" />
-              <stop offset="55%" stopColor="#0ea5e9" />
-              <stop offset="100%" stopColor="#0369a1" />
+            <linearGradient id={ringId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#64748b" />
+              <stop offset="100%" stopColor="#334155" />
             </linearGradient>
           </defs>
           <path
-            fill="url(#win-set-outer)"
-            d="M16.8 3.5h6.4l1.1 4.2a12.8 12.8 0 0 1 3 1.2l3.8-2.2 4.5 4.5-2.2 3.8c.5.9 1 1.9 1.2 3l4.2 1.1v6.4l-4.2 1.1c-.3 1-.7 2-1.2 3l2.2 3.8-4.5 4.5-3.8-2.2c-.9.5-1.9 1-3 1.2l-1.1 4.2h-6.4l-1.1-4.2a12.8 12.8 0 0 1-3-1.2l-3.8 2.2-4.5-4.5 2.2-3.8a12.8 12.8 0 0 1-1.2-3L3.2 23.2v-6.4l4.2-1.1c.3-1 .7-2 1.2-3L6.4 8.9l4.5-4.5 3.8 2.2c.9-.5 1.9-1 3-1.2z"
+            d={SETTINGS_GEAR_CUTOUT_PATH}
+            fill={`url(#${outerId})`}
+            fillRule="evenodd"
+            stroke="#e2e8f0"
+            strokeOpacity="0.35"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
           />
-          <circle cx="20" cy="20" r="10.2" fill="#334155" fillOpacity="0.45" />
-          <circle cx="20" cy="20" r="8.2" fill="url(#win-set-inner)" />
-          <circle cx="20" cy="20" r="4.1" fill="#0f172a" fillOpacity="0.88" />
+          <circle
+            cx="24"
+            cy="24"
+            r="10.2"
+            fill="none"
+            stroke={`url(#${ringId})`}
+            strokeWidth="3.4"
+          />
+          <circle
+            cx="24"
+            cy="24"
+            r="6.6"
+            fill="none"
+            stroke="#f1f5f9"
+            strokeOpacity="0.45"
+            strokeWidth="1"
+          />
         </svg>
       );
+    }
   }
 }

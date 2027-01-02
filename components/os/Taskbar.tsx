@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import type { AppId } from "@/lib/portfolioData";
 import { useSettings } from "@/lib/settingsStore";
 import { useWindowManager } from "@/lib/windowStore";
@@ -20,36 +20,42 @@ const DRAG_THRESHOLD_PX = 5;
 const TASKBAR_SLOT_STEP = 40;
 
 export function Taskbar() {
+  const startGradId = `win11-start-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const { settings, setTheme, updateSettings } = useSettings();
   const {
     apps,
     windows,
     activeAppId,
     isStartMenuOpen,
+    isSearchOpen,
+    isQuickSettingsOpen,
     taskbarOrder,
     openApp,
     focusApp,
     minimizeApp,
     toggleStartMenu,
+    toggleSearchPanel,
+    toggleQuickSettings,
+    closeShellPanels,
     reorderTaskbar,
   } = useWindowManager();
 
   const [clock, setClock] = useState<{ time: string; date: string } | null>(
     null
   );
-  const [quickSettingsOpen, setQuickSettingsOpen] = useState(false);
   const dragRef = useRef<TaskbarDragState | null>(null);
   const [dragState, setDragState] = useState<TaskbarDragState | null>(null);
 
   useEffect(() => {
+    const use24h = settings.clockFormat === "24h";
     const updateClock = () => {
       const now = new Date();
       setClock({
         time: now
-          .toLocaleTimeString("en-US", {
-            hour: "numeric",
+          .toLocaleTimeString(use24h ? "en-GB" : "en-US", {
+            hour: use24h ? "2-digit" : "numeric",
             minute: "2-digit",
-            hour12: true,
+            hour12: !use24h,
             timeZone: "Asia/Kolkata",
           })
           .toUpperCase(),
@@ -67,19 +73,19 @@ export function Taskbar() {
     updateClock();
     const timer = window.setInterval(updateClock, 15_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [settings.clockFormat]);
 
   useEffect(() => {
-    if (!quickSettingsOpen) return;
+    if (!isStartMenuOpen && !isSearchOpen && !isQuickSettingsOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setQuickSettingsOpen(false);
+      if (e.key === "Escape") closeShellPanels();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [quickSettingsOpen]);
+  }, [isStartMenuOpen, isSearchOpen, isQuickSettingsOpen, closeShellPanels]);
 
   const activateTaskbarApp = (id: AppId) => {
-    setQuickSettingsOpen(false);
+    closeShellPanels();
     const win = windows[id];
     if (!win.isOpen) {
       openApp(id);
@@ -205,16 +211,13 @@ export function Taskbar() {
       >
         <button
           type="button"
-          onClick={() => {
-            setQuickSettingsOpen(false);
-            toggleStartMenu();
-          }}
+          onClick={() => toggleStartMenu()}
           title="Start"
           aria-label="Start"
           aria-expanded={isStartMenuOpen}
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] transition-colors ${
             isStartMenuOpen
-              ? "bg-[var(--os-hover-strong)]"
+              ? "bg-[var(--os-hover-strong)] ring-1 ring-[var(--os-border-window)]"
               : "hover:bg-[var(--os-hover)]"
           }`}
         >
@@ -225,7 +228,7 @@ export function Taskbar() {
           >
             <defs>
               <linearGradient
-                id="win11-start-grad"
+                id={startGradId}
                 x1="0"
                 y1="0"
                 x2="1"
@@ -235,48 +238,52 @@ export function Taskbar() {
                 <stop offset="100%" stopColor="#0078d4" />
               </linearGradient>
             </defs>
-            <rect x="2" y="2" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
-            <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
-            <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
-            <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.2" fill="url(#win11-start-grad)" />
+            <rect x="2" y="2" width="9.2" height="9.2" rx="1.2" fill={`url(#${startGradId})`} />
+            <rect x="12.8" y="2" width="9.2" height="9.2" rx="1.2" fill={`url(#${startGradId})`} />
+            <rect x="2" y="12.8" width="9.2" height="9.2" rx="1.2" fill={`url(#${startGradId})`} />
+            <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1.2" fill={`url(#${startGradId})`} />
           </svg>
         </button>
 
-        {/* Taskbar Search respecting searchBarMode */}
+        {/* Taskbar Search respecting searchBarMode — vibrant Fluent Blue while Search Flyout is open */}
         {settings.searchBarMode === "pill" && (
           <button
             type="button"
-            onClick={() => {
-              setQuickSettingsOpen(false);
-              toggleStartMenu();
-            }}
+            onClick={() => toggleSearchPanel()}
             title="Search"
             aria-label="Search"
-            className="mx-1 hidden h-8 shrink-0 items-center gap-2 rounded-full border border-[var(--os-border)] bg-[var(--os-surface-card)] px-3 text-[12px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover-strong)] lg:flex"
+            aria-expanded={isSearchOpen}
+            className={`mx-1 hidden h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] transition-all lg:flex ${
+              isSearchOpen
+                ? "border-transparent bg-gradient-to-r from-[#0078d4] to-[#1a88e0] text-white shadow-[0_0_14px_rgba(0,120,212,0.45)]"
+                : "border-[var(--os-border)] bg-[var(--os-surface-card)] text-[var(--os-text-secondary)] hover:bg-[var(--os-hover-strong)] hover:text-[var(--os-text-primary)]"
+            }`}
           >
             <svg
               viewBox="0 0 16 16"
               className="h-3.5 w-3.5 shrink-0 fill-none stroke-current"
-              strokeWidth="1.5"
+              strokeWidth="1.6"
               aria-hidden="true"
             >
               <circle cx="7" cy="7" r="4.5" />
               <line x1="10.5" y1="10.5" x2="14" y2="14" />
             </svg>
-            <span className="pr-4">Search</span>
+            <span className="pr-4 font-medium">Search</span>
           </button>
         )}
 
         {settings.searchBarMode === "icon" && (
           <button
             type="button"
-            onClick={() => {
-              setQuickSettingsOpen(false);
-              toggleStartMenu();
-            }}
+            onClick={() => toggleSearchPanel()}
             title="Search"
             aria-label="Search"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-[var(--os-text-secondary)] transition-colors hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
+            aria-expanded={isSearchOpen}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] transition-colors ${
+              isSearchOpen
+                ? "bg-[var(--os-accent)] text-white shadow-[0_0_12px_rgba(0,120,212,0.4)]"
+                : "text-[var(--os-text-secondary)] hover:bg-[var(--os-hover)] hover:text-[var(--os-text-primary)]"
+            }`}
           >
             <svg
               viewBox="0 0 16 16"
@@ -383,12 +390,12 @@ export function Taskbar() {
       <div className="flex items-center justify-end gap-1.5 text-[var(--os-text-primary)]">
         <button
           type="button"
-          onClick={() => setQuickSettingsOpen((v) => !v)}
+          onClick={() => toggleQuickSettings()}
           title="Quick Settings"
           aria-label="Quick Settings"
-          aria-expanded={quickSettingsOpen}
+          aria-expanded={isQuickSettingsOpen}
           className={`flex items-center gap-2 rounded-[6px] px-2.5 py-1.5 transition-colors ${
-            quickSettingsOpen
+            isQuickSettingsOpen
               ? "bg-[var(--os-hover-strong)]"
               : "hover:bg-[var(--os-hover)]"
           }`}
@@ -449,7 +456,7 @@ export function Taskbar() {
       </div>
 
       {/* Windows 11 Quick Settings Flyout */}
-      {quickSettingsOpen && (
+      {isQuickSettingsOpen && (
         <div
           role="dialog"
           aria-label="Quick Settings"
@@ -555,7 +562,7 @@ export function Taskbar() {
             <button
               type="button"
               onClick={() => {
-                setQuickSettingsOpen(false);
+                closeShellPanels();
                 openApp("settings", "personalization");
               }}
               className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[var(--os-text-primary)] hover:bg-[var(--os-hover-strong)]"

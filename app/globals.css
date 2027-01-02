@@ -44,6 +44,19 @@
   --os-accent-soft: rgba(0, 120, 212, 0.22);
   --os-accent-ring: #60cdff;
 
+  /* Neutral-Charcoal Windows 11 Settings Mica Tokens — Dark Mode */
+  --settings-mica: rgba(32, 32, 36, 0.88);
+  --settings-mica-inactive: rgba(30, 30, 34, 0.82);
+  --settings-card: rgba(255, 255, 255, 0.05);
+  --settings-card-hover: rgba(255, 255, 255, 0.08);
+  --settings-border: rgba(255, 255, 255, 0.065);
+  --settings-border-strong: rgba(255, 255, 255, 0.12);
+  --settings-text: #f5f5f5;
+  --settings-text-muted: #a6a6ad;
+  --settings-nav-active: rgba(255, 255, 255, 0.065);
+  --settings-nav-hover: rgba(255, 255, 255, 0.045);
+  --settings-input: rgba(255, 255, 255, 0.055);
+
   /* Backward-compatible aliases */
   --surface-window: var(--os-surface-mica-inactive);
   --surface-window-active: var(--os-surface-mica);
@@ -111,6 +124,19 @@
 
   --os-accent-soft: rgba(0, 120, 212, 0.14);
 
+  /* Neutral Cool-White Windows 11 Settings Mica Tokens — Light Mode */
+  --settings-mica: rgba(243, 243, 243, 0.90);
+  --settings-mica-inactive: rgba(238, 238, 240, 0.86);
+  --settings-card: #ffffff;
+  --settings-card-hover: rgba(255, 255, 255, 0.96);
+  --settings-border: rgba(0, 0, 0, 0.06);
+  --settings-border-strong: rgba(0, 0, 0, 0.12);
+  --settings-text: #1a1a1a;
+  --settings-text-muted: #5c5c64;
+  --settings-nav-active: rgba(0, 0, 0, 0.045);
+  --settings-nav-hover: rgba(0, 0, 0, 0.032);
+  --settings-input: rgba(255, 255, 255, 0.86);
+
   color-scheme: light;
 }
 
@@ -122,6 +148,8 @@
   --os-surface-taskbar: #151922;
   --os-surface-flyout: #1c202b;
   --os-surface-sidebar: #141720;
+  --settings-mica: #202024;
+  --settings-mica-inactive: #1b1b1f;
 }
 
 :root[data-transparency="off"][data-theme="light"] {
@@ -131,10 +159,14 @@
   --os-surface-taskbar: #e9eef7;
   --os-surface-flyout: #f8fafd;
   --os-surface-sidebar: #e7ecf4;
+  --settings-mica: #f3f3f3;
+  --settings-mica-inactive: #ebebee;
 }
 
 :root[data-transparency="off"] .win11-mica-window,
 :root[data-transparency="off"] .win11-mica-window-inactive,
+:root[data-transparency="off"] .win11-settings-window,
+:root[data-transparency="off"] .win11-settings-window-inactive,
 :root[data-transparency="off"] .win11-taskbar,
 :root[data-transparency="off"] .win11-flyout,
 :root[data-transparency="off"] .glass-chrome,
@@ -232,6 +264,40 @@
     inset 0 1px 0 var(--os-highlight-top),
     var(--os-shadow-window-inactive);
   color: var(--os-text-primary);
+}
+
+.win11-settings-window {
+  background-color: var(--settings-mica);
+  backdrop-filter: blur(32px) saturate(140%);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  border: 1px solid var(--settings-border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--os-shadow-window);
+  color: var(--settings-text);
+}
+
+.win11-settings-window-inactive {
+  background-color: var(--settings-mica-inactive);
+  backdrop-filter: blur(28px) saturate(135%);
+  -webkit-backdrop-filter: blur(28px) saturate(135%);
+  border: 1px solid var(--settings-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    var(--os-shadow-window-inactive);
+  color: var(--settings-text);
+}
+
+.settings-card {
+  background-color: var(--settings-card);
+  border: 1px solid var(--settings-border);
+  color: var(--settings-text);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.settings-card-interactive:hover {
+  background-color: var(--settings-card-hover);
+  border-color: var(--settings-border-strong);
 }
 
 .win11-flyout {
