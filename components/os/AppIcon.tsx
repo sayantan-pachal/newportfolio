@@ -313,77 +313,150 @@ export function AppIcon({ id, className = "h-5 w-5" }: AppIconProps) {
     }
 
     case "browser": {
-      // Crisp Edge-inspired Fluent blue-teal curved wave globe icon
-      const baseId = `${uid}-base`;
-      const waveId = `${uid}-wave`;
-      const crestId = `${uid}-crest`;
+      // Crisp Google Chrome-inspired multi-color circular icon (viewBox 0 0 48 48)
+      const clipId = `${uid}-clip`;
+      const redId = `${uid}-red`;
+      const yellowId = `${uid}-yellow`;
+      const greenId = `${uid}-green`;
+      const blueId = `${uid}-blue`;
       return (
-        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id={baseId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#0f6cbd" />
-              <stop offset="100%" stopColor="#063e78" />
+            <clipPath id={clipId}>
+              <circle cx="24" cy="24" r="20" />
+            </clipPath>
+            <linearGradient id={redId} x1="6" y1="4" x2="42" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ea4335" />
+              <stop offset="100%" stopColor="#d93025" />
             </linearGradient>
-            <linearGradient id={waveId} x1="0" y1="0" x2="1" y2="0.8">
-              <stop offset="0%" stopColor="#2dd4bf" />
-              <stop offset="55%" stopColor="#38bdf8" />
-              <stop offset="100%" stopColor="#0284c7" />
+            <linearGradient id={yellowId} x1="28" y1="14" x2="36" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#fbbc05" />
+              <stop offset="100%" stopColor="#f9ab00" />
             </linearGradient>
-            <linearGradient id={crestId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#a5f3fc" />
-              <stop offset="100%" stopColor="#0ea5e9" />
+            <linearGradient id={greenId} x1="6" y1="18" x2="26" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#34a853" />
+              <stop offset="100%" stopColor="#1e8e3e" />
+            </linearGradient>
+            <linearGradient id={blueId} x1="16" y1="16" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#4c9aff" />
+              <stop offset="55%" stopColor="#4285f4" />
+              <stop offset="100%" stopColor="#1a73e8" />
             </linearGradient>
           </defs>
-          <circle cx="20" cy="20" r="16.5" fill={`url(#${baseId})`} />
-          <path
-            d="M4.6 14.5C7.2 7.8 13.8 3.5 21 3.5c9.1 0 15.8 6.4 15.5 14.5-.2 5.4-3.7 8.4-7.9 8.2-4.8-.2-7.8-3.8-6.4-7.8 1.1-3.1 4.1-4 6.5-3.4-1.3-4.2-5.4-6.8-10.2-6.2-5.3.7-9 5.3-9 10.6 0 1 .1 2 .4 3C6.1 20.6 4.1 17.8 4.6 14.5z"
-            fill={`url(#${waveId})`}
-          />
-          <path
-            d="M9.6 26.8c2.6 5.1 7.9 8.6 14.1 8.5 5.4-.1 9.9-2.8 12.2-7-3.4 2.1-7.8 2.9-12.5 2-6-1.2-10.8-4.7-13.2-9.2-.9 1.9-1.2 3.9-.6 5.7z"
-            fill={`url(#${crestId})`}
-            fillOpacity="0.9"
-          />
+          <g clipPath={`url(#${clipId})`}>
+            {/* Red top sector (exact 120° tangent arm to right edge) */}
+            <path
+              d="M4.82 11.98 L14.82 29.3 L24 13.4 L44 13.4 L44 4 L4 4 Z"
+              fill={`url(#${redId})`}
+            />
+            {/* Yellow right/bottom-right sector (exact 120° tangent arm to bottom edge) */}
+            <path
+              d="M44 13.4 L24 13.4 L33.18 29.3 L23.18 46.62 L44 46.62 Z"
+              fill={`url(#${yellowId})`}
+            />
+            {/* Green left/bottom-left sector (exact 120° tangent arm to top-left edge) */}
+            <path
+              d="M4.82 11.98 L14.82 29.3 A10.6 10.6 0 0 0 33.18 29.3 L23.18 46.62 L4 46.62 Z"
+              fill={`url(#${greenId})`}
+            />
+          </g>
+          {/* Crisp white separator ring */}
+          <circle cx="24" cy="24" r="10.8" fill="#ffffff" />
+          {/* Glossy blue center circle */}
+          <circle cx="24" cy="24" r="8.7" fill={`url(#${blueId})`} />
+          <circle cx="21.5" cy="21" r="3" fill="#ffffff" fillOpacity="0.16" />
         </svg>
       );
     }
 
     case "contact": {
-      // Crisp layered Outlook-style blue envelope with diagonal fold highlights
+      // Crisp Windows 11 New Outlook-inspired layered envelope + bottom-left "O" badge
       const backId = `${uid}-back`;
+      const sheetId = `${uid}-sheet`;
       const leftId = `${uid}-left`;
       const rightId = `${uid}-right`;
+      const badgeId = `${uid}-badge`;
+      const shadowId = `${uid}-shadow`;
       return (
-        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
           <defs>
-            <linearGradient id={backId} x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id={backId} x1="12" y1="6" x2="40" y2="28" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#0f6cbd" />
-              <stop offset="100%" stopColor="#004e8c" />
+              <stop offset="100%" stopColor="#004e98" />
             </linearGradient>
-            <linearGradient id={leftId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#60cdff" />
-              <stop offset="100%" stopColor="#2899f5" />
+            <linearGradient id={sheetId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f8fbff" />
+              <stop offset="100%" stopColor="#e3eefb" />
             </linearGradient>
-            <linearGradient id={rightId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#35a6f7" />
+            <linearGradient id={leftId} x1="10" y1="18" x2="36" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#28a8ea" />
               <stop offset="100%" stopColor="#0078d4" />
             </linearGradient>
+            <linearGradient id={rightId} x1="22" y1="18" x2="44" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0078d4" />
+              <stop offset="100%" stopColor="#005a9e" />
+            </linearGradient>
+            <linearGradient id={badgeId} x1="4" y1="18" x2="26" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1479d4" />
+              <stop offset="100%" stopColor="#034e9c" />
+            </linearGradient>
+            <filter id={shadowId} x="-15%" y="-15%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" floodColor="#000000" floodOpacity="0.3" />
+            </filter>
           </defs>
-          {/* Back paper sheet hint */}
-          <rect x="7" y="6" width="26" height="16" rx="2" fill="#e0f2fe" />
-          <line x1="11" y1="10.5" x2="22" y2="10.5" stroke="#7dd3fc" strokeWidth="1.6" strokeLinecap="round" />
-          <line x1="11" y1="14" x2="27" y2="14" stroke="#bae6fd" strokeWidth="1.6" strokeLinecap="round" />
-          {/* Envelope body */}
-          <rect x="3.5" y="13" width="33" height="20.5" rx="3" fill={`url(#${backId})`} />
-          {/* Diagonal side flaps */}
-          <path d="M3.5 16 20 25.5 3.5 33.5z" fill={`url(#${leftId})`} />
-          <path d="M36.5 16 20 25.5l16.5 8z" fill={`url(#${rightId})`} />
-          {/* Bottom highlight lip */}
+          {/* Back rounded envelope flap/body */}
           <path
-            d="M4.5 32.5 20 23.2l15.5 9.3a3 3 0 0 1-2 1H6.5a3 3 0 0 1-2-1z"
-            fill="#60cdff"
-            fillOpacity="0.35"
+            d="M11 18.5 27.5 6.8a2.5 2.5 0 0 1 2.9 0L44 16.5V37a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z"
+            fill={`url(#${backId})`}
           />
+          {/* Rising crisp letter sheet */}
+          <rect
+            x="16.5"
+            y="8.5"
+            width="23.5"
+            height="20"
+            rx="2"
+            fill={`url(#${sheetId})`}
+            stroke="#c5dbf2"
+            strokeWidth="0.6"
+          />
+          <line x1="20.5" y1="13" x2="31" y2="13" stroke="#9ec0e0" strokeWidth="1.7" strokeLinecap="round" />
+          <line x1="20.5" y1="17" x2="36" y2="17" stroke="#b5d0ea" strokeWidth="1.7" strokeLinecap="round" />
+          <line x1="20.5" y1="21" x2="34" y2="21" stroke="#b5d0ea" strokeWidth="1.7" strokeLinecap="round" />
+          {/* Layered front envelope body & diagonal folds */}
+          <path
+            d="M12 20.5 28 31 44 20.5V37a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z"
+            fill={`url(#${leftId})`}
+          />
+          <path
+            d="M44 20.5 28 31l14.6 9.3A3.9 3.9 0 0 0 44 37z"
+            fill={`url(#${rightId})`}
+          />
+          <path
+            d="M13.2 39.8 28 30.2l14.8 9.6A4 4 0 0 1 40 41H16a4 4 0 0 1-2.8-1.2z"
+            fill="#50c4ff"
+            fillOpacity="0.28"
+          />
+          {/* Overlapping bottom-left rounded square Outlook badge with crisp white O */}
+          <g filter={`url(#${shadowId})`}>
+            <rect
+              x="4"
+              y="19"
+              width="21"
+              height="21"
+              rx="4.2"
+              fill={`url(#${badgeId})`}
+            />
+            <ellipse
+              cx="14.5"
+              cy="29.5"
+              rx="5.4"
+              ry="6"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="2.8"
+            />
+          </g>
         </svg>
       );
     }

@@ -1003,8 +1003,9 @@ export function ProjectsApp() {
                         </td>
                         <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-muted)] md:table-cell">
                           {track.category}
+                          {track.fileSizeLabel ? ` · ${track.fileSizeLabel}` : ""}
                         </td>
-                        <td className="whitespace-nowrap py-2 pr-2 font-mono text-[11px] text-[var(--os-text-muted)]">
+                        <td className="whitespace-nowrap py-2 pr-2 font-sans text-[11px] tabular-nums text-[var(--os-text-muted)]">
                           {track.durationLabel}
                         </td>
                       </tr>
@@ -1085,7 +1086,9 @@ export function ProjectsApp() {
                           </div>
                         </td>
                         <td className="hidden whitespace-nowrap py-2 pr-3 text-[11px] text-[var(--os-text-secondary)] sm:table-cell">
-                          {vid.sourceType === "youtube" ? "YouTube" : "Local video"}
+                          {vid.sourceType === "youtube"
+                            ? "YouTube"
+                            : `Local${vid.fileSizeLabel ? ` · ${vid.fileSizeLabel}` : ""}`}
                         </td>
                         <td className="whitespace-nowrap py-2 pr-2 text-[11px] text-[var(--os-text-muted)]">
                           {vid.category}

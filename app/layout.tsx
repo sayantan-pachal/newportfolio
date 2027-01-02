@@ -6,7 +6,6 @@ import {
   PORTFOLIO_PROFILE,
   SOCIALS,
 } from "@/lib/portfolioData";
-import { TabAwayTitle } from "@/components/os/TabAwayTitle";
 import "./globals.css";
 
 const inter = Inter({
@@ -118,7 +117,6 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <TabAwayTitle />
         {children}
       </body>
     </html>

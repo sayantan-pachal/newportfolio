@@ -698,7 +698,7 @@ export const OS_APPS: OSAppDefinition[] = [
     description:
       "Multi-tab PDF reader with Quick Access, Recent documents, and Resume viewer.",
     showOnDesktop: true,
-    pinnedOnTaskbar: true,
+    pinnedOnTaskbar: false,
     pinnedOnDock: true,
     accentColor: "#FA0F00",
     defaultSize: { width: 960, height: 610 },
@@ -712,7 +712,7 @@ export const OS_APPS: OSAppDefinition[] = [
     description:
       "Windows 11 File Explorer with Home, Projects, Documents, and Certifications folders.",
     showOnDesktop: true,
-    pinnedOnTaskbar: true,
+    pinnedOnTaskbar: false,
     pinnedOnDock: true,
     accentColor: "#f5b82e",
     defaultSize: { width: 980, height: 590 },
@@ -796,7 +796,7 @@ export const OS_APPS: OSAppDefinition[] = [
     description:
       "In-OS mail composer with validated form, copyable email, and social profiles.",
     showOnDesktop: true,
-    pinnedOnTaskbar: true,
+    pinnedOnTaskbar: false,
     pinnedOnDock: true,
     accentColor: "#38bdf8",
     defaultSize: { width: 960, height: 640 },

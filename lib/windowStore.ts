@@ -186,7 +186,7 @@ export const DESKTOP_CELL_WIDTH = 78;
 export const DESKTOP_CELL_HEIGHT = 94;
 
 export const DESKTOP_LAYOUT_STORAGE_KEY = "sayantanos_desktop_layout_v2";
-export const TASKBAR_ORDER_STORAGE_KEY = "sayantan_os_taskbar_order_v1";
+export const TASKBAR_ORDER_STORAGE_KEY = "sayantanos_taskbar_order_v2";
 export const READER_STORAGE_KEY = "sayantanos_reader_v1";
 export const BROWSER_STORAGE_KEY = "sayantanos_browser_v1";
 
@@ -194,9 +194,14 @@ const MAX_RECENT_DOCS = 12;
 const MAX_BROWSER_HISTORY = 40;
 const DEFAULT_MAX_ROWS_PER_COL = 5;
 
-export const DEFAULT_TASKBAR_ORDER: AppId[] = OS_APPS.filter(
-  (app) => app.pinnedOnTaskbar
-).map((app) => app.id);
+export const DEFAULT_PINNED_TASKBAR_APPS: AppId[] = [
+  "about",
+  "github",
+  "terminal",
+  "browser",
+];
+
+export const DEFAULT_TASKBAR_ORDER: AppId[] = [...DEFAULT_PINNED_TASKBAR_APPS];
 
 export const DEFAULT_STARRED_DOC_IDS: string[] = DOCUMENTS.filter(
   (doc) => doc.pinnedToQuickAccess

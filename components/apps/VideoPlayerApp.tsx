@@ -9,7 +9,12 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { extractYouTubeId, ytThumb, type VideoItem } from "@/lib/mediaData";
+import {
+  extractYouTubeId,
+  ytThumb,
+  type VideoCategory,
+  type VideoItem,
+} from "@/lib/mediaData";
 import {
   useIsMediaShellActive,
   useMedia,
@@ -48,6 +53,9 @@ export function VideoPlayerApp({ shell }: { shell?: MediaShell }) {
 
   const [isDragging, setIsDragging] = useState(false);
   const [showLibrary, setShowLibrary] = useState(true);
+  const [categoryFilter, setCategoryFilter] = useState<"All" | VideoCategory>(
+    "All"
+  );
   const [showAddYt, setShowAddYt] = useState(false);
   const [ytInput, setYtInput] = useState("");
   const [ytTitle, setYtTitle] = useState("");
@@ -349,6 +357,8 @@ export function VideoPlayerApp({ shell }: { shell?: MediaShell }) {
               <video
                 ref={videoRef}
                 src={activeVideo.localUrl}
+                poster={activeVideo.posterUrl}
+                preload="metadata"
                 onClick={togglePlay}
                 onPlay={() => {
                   setIsPlaying(true);
@@ -515,38 +525,95 @@ export function VideoPlayerApp({ shell }: { shell?: MediaShell }) {
               + YouTube
             </button>
           </div>
-          <div className="flex-1 space-y-1.5 overflow-y-auto">
-            {allVideos.map((vid) => (
-              <div
-                key={vid.id}
-                onClick={() => openVideo(vid.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") openVideo(vid.id);
-                }}
-                className={`flex cursor-pointer items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-[12px] ${
-                  activeVideo?.id === vid.id
-                    ? "bg-[var(--settings-nav-active)] font-medium"
-                    : "hover:bg-[var(--settings-nav-hover)]"
+          <div className="mb-2 flex flex-wrap gap-1">
+            {(
+              [
+                "All",
+                "Music Videos",
+                "Projects",
+                "Demos",
+                "Personal",
+                "Local",
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  categoryFilter === cat
+                    ? "bg-[var(--os-accent)] text-white"
+                    : "bg-[var(--settings-card)] text-[var(--os-text-muted)] hover:text-[var(--os-text-primary)]"
                 }`}
               >
-                <span className="truncate">{vid.title}</span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeCustomVideo(vid.id);
-                  }}
-                  className="text-[var(--os-text-muted)] hover:text-[#f87171]"
-                >
-                  ×
-                </button>
-              </div>
+                {cat}
+              </button>
             ))}
-            {allVideos.length === 0 && (
+          </div>
+          <div className="flex-1 space-y-1.5 overflow-y-auto [scrollbar-width:thin]">
+            {allVideos
+              .filter(
+                (v) =>
+                  categoryFilter === "All" || v.category === categoryFilter
+              )
+              .map((vid) => {
+                const isCustom =
+                  vid.id.startsWith("lvid-") || vid.id.startsWith("ytvid-");
+                return (
+                  <div
+                    key={vid.id}
+                    onClick={() => openVideo(vid.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") openVideo(vid.id);
+                    }}
+                    className={`flex cursor-pointer items-center gap-2 rounded-[6px] p-1.5 text-[11.5px] transition-colors ${
+                      activeVideo?.id === vid.id
+                        ? "bg-[var(--settings-nav-active)] font-medium"
+                        : "hover:bg-[var(--settings-nav-hover)]"
+                    }`}
+                  >
+                    {vid.posterUrl || vid.thumbnailUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={vid.posterUrl ?? vid.thumbnailUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-8 w-12 shrink-0 rounded-[4px] object-cover"
+                      />
+                    ) : (
+                      <AppIcon id="video" className="h-7 w-7 shrink-0" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{vid.title}</p>
+                      <p className="truncate font-sans text-[10px] tabular-nums text-[var(--os-text-muted)]">
+                        {[vid.durationLabel, vid.fileSizeLabel]
+                          .filter(Boolean)
+                          .join(" · ") || vid.category}
+                      </p>
+                    </div>
+                    {isCustom && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeCustomVideo(vid.id);
+                        }}
+                        aria-label={`Remove ${vid.title}`}
+                        className="shrink-0 px-1 text-[var(--os-text-muted)] hover:text-[#f87171]"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            {allVideos.filter(
+              (v) => categoryFilter === "All" || v.category === categoryFilter
+            ).length === 0 && (
               <p className="py-4 text-center text-[11px] text-[var(--os-text-muted)]">
-                Drop a video file to start
+                No videos in this category
               </p>
             )}
           </div>

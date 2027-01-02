@@ -10,9 +10,16 @@ export interface MusicTrack {
   youtubeId?: string;
   localUrl?: string;
   artworkUrl?: string;
+  fileSizeLabel?: string;
+  licenseLabel?: string;
 }
 
-export type VideoCategory = "Projects" | "Demos" | "Personal" | "Local";
+export type VideoCategory =
+  | "Projects"
+  | "Demos"
+  | "Personal"
+  | "Music Videos"
+  | "Local";
 
 export interface VideoItem {
   id: string;
@@ -24,6 +31,9 @@ export interface VideoItem {
   youtubeId?: string;
   localUrl?: string;
   thumbnailUrl?: string;
+  posterUrl?: string;
+  fileSizeLabel?: string;
+  licenseLabel?: string;
 }
 
 export function extractYouTubeId(input: string): string | null {
@@ -312,7 +322,106 @@ export const DEFAULT_MUSIC_TRACKS: MusicTrack[] = [
     youtubeId: "UDVtMYqUAyw",
     artworkUrl: ytThumb("UDVtMYqUAyw"),
   },
+  // Self-hosted royalty-free / CC / Public Domain local MP3 tracks (see public/media/CREDITS.md)
+  {
+    id: "local-lofi-coding-flow",
+    title: "Lofi Coding Flow",
+    artist: "Caden Currie",
+    category: "Local",
+    durationLabel: "1:28",
+    sourceType: "local",
+    localUrl: "/media/audio/lofi-coding-flow.mp3",
+    fileSizeLabel: "1.35 MB",
+    licenseLabel: "CC BY 3.0",
+  },
+  {
+    id: "local-ambient-electronic-pulse",
+    title: "Hypnotic Ambient Electronic",
+    artist: "MusicLM (Nosferattus)",
+    category: "Local",
+    durationLabel: "0:20",
+    sourceType: "local",
+    localUrl: "/media/audio/ambient-electronic-pulse.mp3",
+    fileSizeLabel: "310 KB",
+    licenseLabel: "Public Domain",
+  },
+  {
+    id: "local-electronic-focus-mixkit",
+    title: "Electronic Focus (Mixkit #464)",
+    artist: "Lily J",
+    category: "Local",
+    durationLabel: "1:38",
+    sourceType: "local",
+    localUrl: "/media/audio/electronic-focus-mixkit.mp3",
+    fileSizeLabel: "2.98 MB",
+    licenseLabel: "Mixkit Free",
+  },
 ];
 
-// Kept cleanly empty — add personally owned or demo videos in public/media/videos/ or via the Videos app
-export const DEFAULT_VIDEOS: VideoItem[] = [];
+// Self-hosted royalty-free videos & music videos (see public/media/CREDITS.md)
+export const DEFAULT_VIDEOS: VideoItem[] = [
+  {
+    id: "vid-micro-metal-guitar",
+    title: "Micro Metal Guitar (1990s)",
+    description:
+      "Short live guitar performance clip with full audio track — great for testing volume, scrubbing, and Music auto-pause.",
+    category: "Music Videos",
+    durationLabel: "0:16",
+    sourceType: "local",
+    localUrl: "/media/videos/micro-metal-guitar.webm",
+    fileSizeLabel: "2.77 MB",
+    licenseLabel: "CC BY-SA 4.0",
+  },
+  {
+    id: "vid-synth-stage-lights",
+    title: "Stage Lights Visual Loop",
+    description: "Atmospheric rhythmic stage lighting loop (silent 720p visual).",
+    category: "Music Videos",
+    durationLabel: "0:12",
+    sourceType: "local",
+    localUrl: "/media/videos/synth-stage-lights.mp4",
+    posterUrl: "/media/posters/synth-stage-lights.jpg",
+    thumbnailUrl: "/media/posters/synth-stage-lights.jpg",
+    fileSizeLabel: "3.20 MB",
+    licenseLabel: "Mixkit Free",
+  },
+  {
+    id: "vid-developer-workspace",
+    title: "Developer Workspace",
+    description: "A software developer working and drinking coffee (720p, silent).",
+    category: "Projects",
+    durationLabel: "0:03",
+    sourceType: "local",
+    localUrl: "/media/videos/developer-workspace.mp4",
+    posterUrl: "/media/posters/developer-workspace.jpg",
+    thumbnailUrl: "/media/posters/developer-workspace.jpg",
+    fileSizeLabel: "635 KB",
+    licenseLabel: "Mixkit Free",
+  },
+  {
+    id: "vid-digital-space-orbit",
+    title: "Digital Space Orbit",
+    description: "Ambient space orbit motion clip (720p, silent).",
+    category: "Demos",
+    durationLabel: "0:08",
+    sourceType: "local",
+    localUrl: "/media/videos/digital-space-orbit.mp4",
+    posterUrl: "/media/posters/digital-space-orbit.jpg",
+    thumbnailUrl: "/media/posters/digital-space-orbit.jpg",
+    fileSizeLabel: "2.83 MB",
+    licenseLabel: "Mixkit Free",
+  },
+  {
+    id: "vid-starry-night-desert",
+    title: "Starry Night in the Desert",
+    description: "Night sky timelapse over desert horizon (720p, silent).",
+    category: "Personal",
+    durationLabel: "0:13",
+    sourceType: "local",
+    localUrl: "/media/videos/starry-night-desert.mp4",
+    posterUrl: "/media/posters/starry-night-desert.jpg",
+    thumbnailUrl: "/media/posters/starry-night-desert.jpg",
+    fileSizeLabel: "4.55 MB",
+    licenseLabel: "Mixkit Free",
+  },
+];

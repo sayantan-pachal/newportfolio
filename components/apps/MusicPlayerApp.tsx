@@ -216,6 +216,7 @@ function TrackThumb({
     <img
       src={src}
       alt={alt}
+      loading="lazy"
       onError={() => setFailed(true)}
       className={`shrink-0 rounded-[5px] object-cover ${className}`}
     />
@@ -808,9 +809,10 @@ export function MusicPlayerApp({ shell }: { shell?: MediaShell }) {
         isDraggingFile ? "ring-2 ring-inset ring-[#ff4e45]" : ""
       }`}
     >
-      {/* Single HTML5 audio element for local files */}
+      {/* Single HTML5 audio element for local files — preload="none" avoids eager downloads on / */}
       <audio
         ref={audioRef}
+        preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => {
           if (currentTrack?.sourceType === "local") setPlaying(false);

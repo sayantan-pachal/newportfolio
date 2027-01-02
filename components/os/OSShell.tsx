@@ -3,6 +3,7 @@ import { WindowManagerProvider } from "@/lib/windowStore";
 import { MediaProvider } from "@/lib/mediaStore";
 import { MediaWindowSync } from "./MediaWindowSync";
 import { NightLightOverlay } from "./NightLightOverlay";
+import { TabAwayTitle } from "./TabAwayTitle";
 import { DesktopShell } from "./DesktopShell";
 import { AndroidShell } from "./AndroidShell";
 import { BootLoaderHost } from "./BootLoaderHost";
@@ -17,6 +18,7 @@ export function OSShell({ initialPath = "/" }: OSShellProps) {
       <WindowManagerProvider initialPath={initialPath}>
         <MediaProvider>
           <MediaWindowSync />
+          <TabAwayTitle />
           <div className="os-wallpaper relative h-dvh w-screen overflow-hidden text-[var(--os-text-primary)]">
             <DesktopShell />
             <AndroidShell />

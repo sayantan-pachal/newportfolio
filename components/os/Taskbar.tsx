@@ -222,7 +222,7 @@ export function Taskbar() {
   };
 
   const openWindowCount = Object.values(windows).filter((w) => w.isOpen).length;
-  const transientAppIds: AppId[] = (["settings", "music", "video"] as AppId[]).filter(
+  const transientAppIds: AppId[] = (Object.keys(windows) as AppId[]).filter(
     (id) => !taskbarOrder.includes(id) && windows[id]?.isOpen
   );
 
@@ -472,7 +472,7 @@ export function Taskbar() {
             })}
           </div>
 
-          {/* Transient taskbar buttons for open non-pinned apps (Settings, Music, Videos) */}
+          {/* Transient taskbar buttons for any open unpinned apps */}
           {transientAppIds.map((tId) => {
             const tApp = apps[tId];
             if (!tApp) return null;
